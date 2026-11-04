@@ -5,12 +5,12 @@ export interface LocationPoint {
 }
 
 export type VehicleTypeOption = 
+  | 'Lái xe hộ (Theo chuyến / Km)'
+  | 'Thuê theo giờ'
+  | 'Thuê theo ngày (24h)'
   | 'Ô tô / Xe máy'
-  | 'Dịch vụ Luxury'
   | 'Thuê theo giờ (Ô tô / Xe máy)'
-  | 'Thuê theo giờ (Dịch vụ Luxury)'
-  | 'Thuê theo ngày (Ô tô / Xe máy)'
-  | 'Thuê theo ngày (Dịch vụ Luxury)';
+  | 'Thuê theo ngày (Ô tô / Xe máy)';
 
 export interface VatDetails {
   companyName: string;

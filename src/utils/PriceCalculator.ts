@@ -1,70 +1,73 @@
 import { PriceBreakdown, VehicleTypeOption } from '../types';
 
 /**
- * Tính giá cước theo lượt (Km) - Xe máy / Ô tô tiêu chuẩn:
- * - 10 km đầu tiên: 350.000 VNĐ
- * - Từ km thứ 11 trở đi: +15.000 VNĐ / km
+ * Bảng giá lái xe hộ tính theo Kilomet (theo bảng giá niêm yết):
+ * - 1 - 3 km: 200.000 VNĐ
+ * - 4 - 5 km: 250.000 VNĐ
+ * - 6 - 7 km: 280.000 VNĐ
+ * - 8 - 9 km: 300.000 VNĐ
+ * - 10 - 12 km: 350.000 VNĐ
+ * - 13 - 15 km: 400.000 VNĐ
+ * - 16 - 19 km: 450.000 VNĐ
+ * - 20 - 25 km: 500.000 VNĐ
+ * - Trên 25 km: 500.000 VNĐ + 10.000 VNĐ/km tính từ km số 26
  */
 export function calculateDriverTripFare(dist: number): number {
   if (dist <= 0) return 0;
-  if (dist <= 10) {
-    return 350000;
-  }
-  return Math.round(350000 + (dist - 10) * 15000);
-}
+  if (dist <= 3) return 200000;
+  if (dist <= 5) return 250000;
+  if (dist <= 7) return 280000;
+  if (dist <= 9) return 300000;
+  if (dist <= 12) return 350000;
+  if (dist <= 15) return 400000;
+  if (dist <= 19) return 450000;
+  if (dist <= 25) return 500000;
 
-/**
- * Tính giá cước theo lượt (Km) - Dịch vụ Xe sang (Luxury):
- * - 10 km đầu tiên: 450.000 VNĐ
- * - Từ km thứ 11 trở đi: +20.000 VNĐ / km
- */
-export function calculateLuxuryTripFare(dist: number): number {
-  if (dist <= 0) return 0;
-  if (dist <= 10) {
-    return 450000;
-  }
-  return Math.round(450000 + (dist - 10) * 20000);
+  // Trên 25 km: 500k + 10k/km tính từ km số 26
+  const extraKm = Math.ceil(dist - 25);
+  return 500000 + extraKm * 10000;
 }
 
 /**
  * Tính giá thuê lái theo giờ:
- * - Xe máy / Ô tô: 500.000 VNĐ / 3h đầu, +150.000 VNĐ / h tiếp theo.
- *   Khóa block 10 tiếng tính lại từ đầu (1 block 10h = 500k + 7 * 150k = 1.550.000đ).
- * - Dịch vụ Xe sang: Tính cộng thêm 20% so với giá thường.
+ * - Combo 3h đầu: 450.000 VNĐ/3h
+ * - Mỗi giờ tiếp theo: +100.000 VNĐ/h (khóa block 10h)
+ * - 1 Block 10h = 450.000 + 7 * 100.000 = 1.150.000 VNĐ
  */
-export function calculateHourlyFare(hours: number, isLuxury: boolean = false): number {
+export function calculateHourlyFare(hours: number): number {
   const h = Math.max(1, hours);
   const fullBlocks = Math.floor(h / 10);
   const remainder = h % 10;
-  const block10Price = 500000 + 7 * 150000; // 1.550.000 VNĐ cho 1 block 10 tiếng
-  
+  const block10Price = 450000 + 7 * 100000; // 1.150.000 VNĐ cho 1 block 10 tiếng
+
   let remainderPrice = 0;
   if (remainder > 0) {
     if (remainder <= 3) {
-      remainderPrice = 500000;
+      remainderPrice = 450000;
     } else {
-      remainderPrice = 500000 + (remainder - 3) * 150000;
+      remainderPrice = 450000 + (remainder - 3) * 100000;
     }
   }
 
-  const standardTotal = fullBlocks * block10Price + remainderPrice;
-  if (isLuxury) {
-    return Math.round(standardTotal * 1.20);
-  }
-  return standardTotal;
+  return fullBlocks * block10Price + remainderPrice;
 }
 
 export class PriceCalculator {
   /**
-   * Phí chờ: 40.000đ / 30 phút
+   * Phụ phí phát sinh giờ chờ:
+   * - Trước 19h: 30.000đ / 30 phút
+   * - Sau 19h: 40.000đ / 30 phút
    */
-  static WAITING_FEE_PER_30_MIN = 40000;
+  static getWaitingFeePer30Min(date: Date = new Date()): number {
+    const hour = date.getHours();
+    return hour >= 19 ? 40000 : 30000;
+  }
 
   static calculateDistance(
-    lat1: number,
-    lng1: number,
-    lat2: number,
-    lng2: number
+    _lat1: number,
+    _lng1: number,
+    _lat2: number,
+    _lng2: number
   ): number {
     return 0;
   }
@@ -72,17 +75,17 @@ export class PriceCalculator {
   /**
    * Thuật toán Tính giá D.GO 247 Cập Nhật Mới:
    * 1. Lái hộ theo cuốc (Km thực tế):
-   *    - Xe máy / Ô tô: 350.000đ / 10km đầu, từ km 11 trở đi +15.000đ/km.
-   *    - Xe sang (Luxury): 450.000đ / 10km đầu, từ km 11 trở đi +20.000đ/km.
-   * 2. Phí chờ phát sinh: 40.000đ / 30 phút.
-   * 3. Thuê lái theo giờ:
-   *    - Xe máy / Ô tô: 500.000đ / 3h đầu, +150.000đ/h tiếp theo, khóa block 10 tiếng tính lại từ đầu.
-   *    - Dịch vụ xe sang: tính cộng thêm 20% giá thường.
-   * 4. Thuê lái theo ngày 24h:
-   *    - Xe máy / Ô tô: 1.500.000đ / ngày (24h).
-   *    - Dịch vụ xe sang: 2.000.000đ / ngày (24h).
+   *    - 1-3km: 200k, 4-5km: 250k, 6-7km: 280k, 8-9km: 300k, 10-12km: 350k,
+   *      13-15km: 400k, 16-19km: 450k, 20-25km: 500k, trên 25km: 500k + 10k/km (từ km 26).
+   * 2. Giá thuê lái theo giờ:
+   *    - Combo 3h đầu là 450k/3h + 100k/h tiếp theo (block 10h: 1.150.000đ).
+   * 3. Thuê lái theo ngày (gói 24h):
+   *    - 1.500.000đ / ngày (1.500k/ngày).
+   * 4. Phụ phí đêm:
+   *    - Sau 23h đêm (23:00 - 23:59): Giá cước +10%
+   *    - Sau 24h đêm (00:00 - 04:59): Giá cước +20%
    * 5. Khách đi theo bảng giá (nhiều điểm / chưa có điểm đến cụ thể):
-   *    - Không hiển thị số tiền, chỉ hiển thị mã voucher giảm 10% sau chuyến đi (DGO10).
+   *    - Áp dụng mã DGO10 giảm 10% sau chuyến đi.
    */
   static calculatePrice(
     distanceKm: number,
@@ -91,7 +94,7 @@ export class PriceCalculator {
     hourlyHours: number = 3,
     dailyDays: number = 1,
     scheduledTimeDate: Date = new Date(),
-    needVat: boolean = false,
+    _needVat: boolean = false,
     roadDurationMinutes: number | null = null,
     promoCode: string = 'GOILAI10',
     isAsPerPriceTable: boolean = false
@@ -124,53 +127,43 @@ export class PriceCalculator {
     let basePrice = 0;
     const isHourlyMode = isHourly || vehicleType.includes('Thuê theo giờ');
     const isDailyMode = vehicleType.includes('Thuê theo ngày');
-    const isLuxury = vehicleType.includes('Dịch vụ Luxury') || vehicleType.includes('Xe Sang') || vehicleType.includes('Xe sang') || vehicleType.includes('Luxury');
 
     if (isDailyMode) {
-      // Thuê lái theo ngày (24h)
+      // Thuê lái theo ngày gói 24h: 1.500.000đ / ngày
       const days = Math.max(1, dailyDays);
-      if (isLuxury) {
-        basePrice = days * 2000000; // 2.000.000đ / ngày với Dịch vụ Luxury
-      } else {
-        basePrice = days * 1500000; // 1.500.000đ / ngày với Ô tô / Xe máy
-      }
+      basePrice = days * 1500000;
     } else if (isHourlyMode) {
-      // Thuê lái theo giờ (500k/3h đầu, +150k/h tiếp theo, block 10h lặp lại, xe sang +20%)
+      // Thuê lái theo giờ: combo 3h đầu 450k + 100k/h tiếp theo (block 10h)
       const hours = Math.max(1, hourlyHours);
-      basePrice = calculateHourlyFare(hours, isLuxury);
+      basePrice = calculateHourlyFare(hours);
     } else {
-      // Lái hộ theo cuốc (Km thực tế từ Goong Map API)
+      // Lái hộ theo cuốc (Km thực tế)
       const dist = Math.max(0, distanceKm);
       if (dist === 0) {
         basePrice = 0;
       } else {
-        if (isLuxury) {
-          basePrice = calculateLuxuryTripFare(dist);
-        } else {
-          basePrice = calculateDriverTripFare(dist);
-        }
+        basePrice = calculateDriverTripFare(dist);
       }
     }
 
     // Phụ phí đêm:
+    // Sau 23h đêm (23:00 - 23:59): +10%
+    // Sau 24h đêm (00:00 - 04:59): +20%
     const currentHour = scheduledTimeDate ? scheduledTimeDate.getHours() : new Date().getHours();
     let nightPercent = 0;
 
     if (currentHour === 23) {
-      nightPercent = 10; // 23:00 - 23:59: Phụ phí = 10% * Phí cơ bản
+      nightPercent = 10;
     } else if (currentHour >= 0 && currentHour < 5) {
-      nightPercent = 20; // 00:00 - 04:59: Phụ phí = 20% * Phí cơ bản
+      nightPercent = 20;
     }
 
     const nightSurcharge = Math.round(basePrice * (nightPercent / 100));
     const totalBeforeVat = basePrice + nightSurcharge;
 
-    let vatAmount = 0;
-    if (needVat) {
-      vatAmount = Math.round(totalBeforeVat * 0.08);
-    }
-
-    const originalPrice = totalBeforeVat + vatAmount;
+    // Doanh nghiệp: Bỏ tính năng xuất hóa đơn doanh nghiệp (VAT = 0)
+    const vatAmount = 0;
+    const originalPrice = totalBeforeVat;
 
     // Xử lý mã giảm giá / Voucher khuyến mãi
     const cleanPromo = (promoCode || '').trim().toUpperCase();
@@ -253,7 +246,7 @@ export class PriceCalculator {
       basePrice,
       nightSurcharge,
       nightPercent,
-      vatAmount,
+      vatAmount: 0,
       totalBeforeVat,
       originalPrice,
       discountPercent,
@@ -284,4 +277,3 @@ export class PriceCalculator {
     }).format(amount);
   }
 }
-

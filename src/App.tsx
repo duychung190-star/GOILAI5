@@ -56,7 +56,7 @@ export default function App() {
     lng: 105.8042
   });
 
-  const [vehicleType, setVehicleType] = useState<VehicleTypeOption>('Ô tô / Xe máy');
+  const [vehicleType, setVehicleType] = useState<VehicleTypeOption>('Lái xe hộ (Theo chuyến / Km)');
   const [hourlyHours, setHourlyHours] = useState(3);
   const [dailyDays, setDailyDays] = useState(1);
   const [promoCode, setPromoCode] = useState('GOILAI10');
@@ -359,17 +359,26 @@ export default function App() {
     );
   }, [calculatedDistanceKm, vehicleType, hourlyHours, dailyDays, scheduledTime, needVat, roadDurationMinutes, promoCode, isEffectiveAsPerPriceTable]);
 
-  // Handle Map Location Selection via map click using Goong Reverse Geocoding
-  const handleSelectMapLocation = async (lat: number, lng: number, target: 'pickup' | 'destination') => {
+  // Handle Map Location Selection via map click or Goong Places Autocomplete
+  const handleSelectMapLocation = async (
+    lat: number,
+    lng: number,
+    target: 'pickup' | 'destination',
+    resolvedAddress?: string
+  ) => {
     try {
-      const address = await reverseGeocodeGoong(lat, lng);
+      const address = resolvedAddress || (await reverseGeocodeGoong(lat, lng));
       if (target === 'pickup') {
         setPickup({ address, lat, lng });
       } else {
         setDestination({ address, lat, lng });
       }
     } catch {
-      const fallback = target === 'pickup' ? 'Vị trí điểm đón trên bản đồ' : 'Vị trí điểm đến trên bản đồ';
+      const fallback =
+        resolvedAddress ||
+        (target === 'pickup'
+          ? 'Vị trí điểm đón trên bản đồ'
+          : 'Vị trí điểm đến trên bản đồ');
       if (target === 'pickup') {
         setPickup({ address: fallback, lat, lng });
       } else {
@@ -400,13 +409,6 @@ export default function App() {
     if (!isEffectiveAsPerPriceTable && (!destination?.address || !destination.address.trim())) {
       setValidationError('Vui lòng chọn hoặc nhập điểm đến (hoặc để trống để ĐI THEO BẢNG GIÁ).');
       return;
-    }
-
-    if (needVat) {
-      if (!vatDetails.companyName.trim() || !vatDetails.taxCode.trim()) {
-        setValidationError('Vui lòng nhập Tên công ty và Mã số thuế nếu muốn xuất hóa đơn VAT.');
-        return;
-      }
     }
 
     await executeBookingSubmission();
@@ -624,7 +626,20 @@ export default function App() {
           {/* Right Column: Interactive Map & Cost Summary (5 Cols) */}
           <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
             
-            {/* Interactive Map & Route Vector Display */}
+            {/* Real-time Cost Breakdown & Action Card (Xác nhận & Gửi đơn đặt tài xế + 2 nút Hotline & Zalo) */}
+            <CostSummaryCard
+              breakdown={priceBreakdown}
+              vehicleType={vehicleType}
+              needVat={needVat}
+              isSubmitting={isSubmitting}
+              isCalculatingRoute={isCalculatingRoute}
+              onConfirmBooking={handleConfirmBooking}
+              onOpenPrivacyPolicy={() => setIsPrivacyModalOpen(true)}
+              onOpenPriceTable={() => setIsPriceTableOpen(true)}
+              isAsPerPriceTable={isEffectiveAsPerPriceTable}
+            />
+
+            {/* Interactive Map & Route Vector Display (Bản đồ lộ trình di chuyển bên dưới phần xác nhận & gửi đơn) */}
             <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -669,7 +684,7 @@ export default function App() {
               </div>
 
               {/* Map Canvas */}
-              <div className="h-[280px] sm:h-[320px] rounded-xl overflow-hidden border border-slate-200 shadow-inner">
+              <div className="h-[340px] sm:h-[400px] rounded-xl overflow-hidden border border-slate-200 shadow-inner">
                 <InteractiveMap
                   pickup={pickup}
                   destination={destination}
@@ -677,6 +692,7 @@ export default function App() {
                   isCalculatingRoute={isCalculatingRoute}
                   onSelectMapLocation={handleSelectMapLocation}
                   targetMode={mapTargetMode}
+                  onTargetModeChange={setMapTargetMode}
                 />
               </div>
 
@@ -690,19 +706,6 @@ export default function App() {
                 </div>
               )}
             </div>
-
-            {/* Real-time Cost Breakdown & Action Card */}
-            <CostSummaryCard
-              breakdown={priceBreakdown}
-              vehicleType={vehicleType}
-              needVat={needVat}
-              isSubmitting={isSubmitting}
-              isCalculatingRoute={isCalculatingRoute}
-              onConfirmBooking={handleConfirmBooking}
-              onOpenPrivacyPolicy={() => setIsPrivacyModalOpen(true)}
-              onOpenPriceTable={() => setIsPriceTableOpen(true)}
-              isAsPerPriceTable={isEffectiveAsPerPriceTable}
-            />
 
           </div>
 

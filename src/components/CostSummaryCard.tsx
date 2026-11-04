@@ -8,7 +8,7 @@ import { PrivacyPolicyModal } from './PrivacyPolicyModal';
 interface CostSummaryCardProps {
   breakdown: PriceBreakdown;
   vehicleType: VehicleTypeOption;
-  needVat: boolean;
+  needVat?: boolean;
   isSubmitting: boolean;
   isCalculatingRoute?: boolean;
   onConfirmBooking: () => void;
@@ -20,7 +20,7 @@ interface CostSummaryCardProps {
 export const CostSummaryCard: React.FC<CostSummaryCardProps> = ({
   breakdown,
   vehicleType,
-  needVat,
+  needVat = false,
   isSubmitting,
   isCalculatingRoute,
   onConfirmBooking,
@@ -122,15 +122,7 @@ export const CostSummaryCard: React.FC<CostSummaryCardProps> = ({
           </div>
         )}
 
-        {/* VAT 8% (if enabled & not price table) */}
-        {!isEffectivePriceTable && needVat && (
-          <div className="flex items-center justify-between text-slate-700">
-            <span className="text-slate-500">{t.summary.vatFee}:</span>
-            <span className="font-semibold text-amber-700">
-              +{PriceCalculator.formatCurrency(breakdown.vatAmount)}
-            </span>
-          </div>
-        )}
+
 
         {/* Original Price & Discount Section (Standard mode) */}
         {!isEffectivePriceTable && breakdown.discountAmount > 0 ? (

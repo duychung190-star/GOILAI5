@@ -24,10 +24,10 @@ interface BookingFormProps {
   setNoteForDriver: (note: string) => void;
   scheduledTime: Date;
   setScheduledTime: (d: Date) => void;
-  needVat: boolean;
-  setNeedVat: (vat: boolean) => void;
-  vatDetails: VatDetails;
-  setVatDetails: React.Dispatch<React.SetStateAction<VatDetails>>;
+  needVat?: boolean;
+  setNeedVat?: (vat: boolean) => void;
+  vatDetails?: VatDetails;
+  setVatDetails?: React.Dispatch<React.SetStateAction<VatDetails>>;
   priceBreakdown?: PriceBreakdown;
   isCalculatingRoute?: boolean;
   promoCode?: string;
@@ -1070,205 +1070,109 @@ export const BookingForm: React.FC<BookingFormProps> = ({
         <div className="flex items-center justify-between border-b border-slate-200 pb-2">
           <h3 className="text-sm font-bold text-amber-700 uppercase tracking-wider flex items-center gap-2">
             <Car className="w-4 h-4" />
-            <span>2. Chọn loại gói dịch vụ & phương tiện</span>
+            <span>2. Chọn hình thức dịch vụ lái hộ</span>
           </h3>
         </div>
 
-        {/* Group 1: Lái hộ theo lượt (KM) */}
-        <div className="space-y-2">
-          <p className="text-xs font-extrabold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-            <Route className="w-3.5 h-3.5 text-amber-600" />
-            <span>A. Lái hộ theo lượt / Kilomet</span>
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            
-            {/* Ô tô / Xe máy */}
-            <button
-              type="button"
-              onClick={() => setVehicleType('Ô tô / Xe máy')}
-              className={`p-3.5 rounded-xl border text-left transition-all relative flex items-center gap-3 cursor-pointer ${
-                vehicleType === 'Ô tô / Xe máy'
-                  ? 'bg-amber-500 text-slate-950 border-amber-500 font-bold shadow-md ring-2 ring-amber-400'
-                  : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-amber-300 hover:bg-amber-50/50'
-              }`}
-            >
-              <div className={`p-2 rounded-lg ${vehicleType === 'Ô tô / Xe máy' ? 'bg-slate-950 text-amber-400' : 'bg-slate-200 text-slate-700'}`}>
-                <Car className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="font-extrabold text-xs">Ô tô / Xe máy</p>
-                <p className={`text-[11px] mt-0.5 ${vehicleType === 'Ô tô / Xe máy' ? 'text-slate-950 font-semibold' : 'text-slate-500'}`}>
-                  Lái hộ ô tô, xe máy tính theo lượt
-                </p>
-              </div>
-            </button>
+        {/* 3 Main Service Options */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          
+          {/* Option 1: Theo chuyến (Km) */}
+          <button
+            type="button"
+            onClick={() => setVehicleType('Lái xe hộ (Theo chuyến / Km)')}
+            className={`p-3.5 rounded-xl border text-left transition-all relative flex items-center gap-3 cursor-pointer ${
+              vehicleType === 'Lái xe hộ (Theo chuyến / Km)' || vehicleType === 'Ô tô / Xe máy'
+                ? 'bg-amber-500 text-slate-950 border-amber-500 font-bold shadow-md ring-2 ring-amber-400'
+                : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-amber-300 hover:bg-amber-50/50'
+            }`}
+          >
+            <div className={`p-2 rounded-lg shrink-0 ${vehicleType === 'Lái xe hộ (Theo chuyến / Km)' || vehicleType === 'Ô tô / Xe máy' ? 'bg-slate-950 text-amber-400' : 'bg-slate-200 text-slate-700'}`}>
+              <Route className="w-5 h-5" />
+            </div>
+            <p className="font-extrabold text-xs sm:text-sm">Theo Chuyến (Km)</p>
+          </button>
 
-            {/* Dịch vụ Luxury */}
-            <button
-              type="button"
-              onClick={() => setVehicleType('Dịch vụ Luxury')}
-              className={`p-3.5 rounded-xl border text-left transition-all relative flex items-center gap-3 cursor-pointer ${
-                vehicleType === 'Dịch vụ Luxury'
-                  ? 'bg-amber-500 text-slate-950 border-amber-500 font-bold shadow-md ring-2 ring-amber-400'
-                  : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-amber-300 hover:bg-amber-50/50'
-              }`}
-            >
-              <div className={`p-2 rounded-lg ${vehicleType === 'Dịch vụ Luxury' ? 'bg-slate-950 text-amber-400' : 'bg-slate-200 text-slate-700'}`}>
-                <ShieldCheck className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="font-extrabold text-xs">Dịch vụ Luxury</p>
-                <p className={`text-[11px] mt-0.5 ${vehicleType === 'Dịch vụ Luxury' ? 'text-slate-950 font-semibold' : 'text-slate-500'}`}>
-                  Lái hộ dịch vụ Luxury tính theo lượt
-                </p>
-              </div>
-            </button>
+          {/* Option 2: Thuê theo giờ */}
+          <button
+            type="button"
+            onClick={() => {
+              setVehicleType('Thuê theo giờ');
+              if (hourlyHours < 3) setHourlyHours(3);
+            }}
+            className={`p-3.5 rounded-xl border text-left transition-all relative flex items-center gap-3 cursor-pointer ${
+              vehicleType.includes('Thuê theo giờ')
+                ? 'bg-amber-500 text-slate-950 border-amber-500 font-bold shadow-md ring-2 ring-amber-400'
+                : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-amber-300 hover:bg-amber-50/50'
+            }`}
+          >
+            <div className={`p-2 rounded-lg shrink-0 ${vehicleType.includes('Thuê theo giờ') ? 'bg-slate-950 text-amber-400' : 'bg-slate-200 text-slate-700'}`}>
+              <Clock className="w-5 h-5" />
+            </div>
+            <p className="font-extrabold text-xs sm:text-sm">Thuê Theo Giờ</p>
+          </button>
 
-          </div>
-        </div>
+          {/* Option 3: Thuê theo ngày (24h) */}
+          <button
+            type="button"
+            onClick={() => setVehicleType('Thuê theo ngày (24h)')}
+            className={`p-3.5 rounded-xl border text-left transition-all relative flex items-center gap-3 cursor-pointer ${
+              vehicleType.includes('Thuê theo ngày')
+                ? 'bg-amber-500 text-slate-950 border-amber-500 font-bold shadow-md ring-2 ring-amber-400'
+                : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-amber-300 hover:bg-amber-50/50'
+            }`}
+          >
+            <div className={`p-2 rounded-lg shrink-0 ${vehicleType.includes('Thuê theo ngày') ? 'bg-slate-950 text-amber-400' : 'bg-slate-200 text-slate-700'}`}>
+              <Car className="w-5 h-5" />
+            </div>
+            <p className="font-extrabold text-xs sm:text-sm">Theo Ngày (24h)</p>
+          </button>
 
-        {/* Group 2: Lái hộ theo giờ */}
-        <div className="space-y-2 pt-1">
-          <p className="text-xs font-extrabold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5 text-amber-600" />
-            <span>B. Thuê lái theo giờ</span>
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            
-            {/* Thuê theo giờ (Ô tô / Xe máy) */}
-            <button
-              type="button"
-              onClick={() => setVehicleType('Thuê theo giờ (Ô tô / Xe máy)')}
-              className={`p-3.5 rounded-xl border text-left transition-all relative flex items-center gap-3 cursor-pointer ${
-                vehicleType === 'Thuê theo giờ (Ô tô / Xe máy)'
-                  ? 'bg-amber-500 text-slate-950 border-amber-500 font-bold shadow-md ring-2 ring-amber-400'
-                  : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-amber-300 hover:bg-amber-50/50'
-              }`}
-            >
-              <div className={`p-2 rounded-lg ${vehicleType === 'Thuê theo giờ (Ô tô / Xe máy)' ? 'bg-slate-950 text-amber-400' : 'bg-slate-200 text-slate-700'}`}>
-                <Clock className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="font-extrabold text-xs">Theo giờ: Ô tô / Xe máy</p>
-                <p className={`text-[11px] mt-0.5 ${vehicleType === 'Thuê theo giờ (Ô tô / Xe máy)' ? 'text-slate-950 font-semibold' : 'text-slate-500'}`}>
-                  Thuê tài xế lái ô tô, xe máy theo giờ
-                </p>
-              </div>
-            </button>
-
-            {/* Thuê theo giờ (Dịch vụ Luxury) */}
-            <button
-              type="button"
-              onClick={() => setVehicleType('Thuê theo giờ (Dịch vụ Luxury)')}
-              className={`p-3.5 rounded-xl border text-left transition-all relative flex items-center gap-3 cursor-pointer ${
-                vehicleType === 'Thuê theo giờ (Dịch vụ Luxury)'
-                  ? 'bg-amber-500 text-slate-950 border-amber-500 font-bold shadow-md ring-2 ring-amber-400'
-                  : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-amber-300 hover:bg-amber-50/50'
-              }`}
-            >
-              <div className={`p-2 rounded-lg ${vehicleType === 'Thuê theo giờ (Dịch vụ Luxury)' ? 'bg-slate-950 text-amber-400' : 'bg-slate-200 text-slate-700'}`}>
-                <Clock className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="font-extrabold text-xs">Theo giờ: Dịch vụ Luxury</p>
-                <p className={`text-[11px] mt-0.5 ${vehicleType === 'Thuê theo giờ (Dịch vụ Luxury)' ? 'text-slate-950 font-semibold' : 'text-slate-500'}`}>
-                  Thuê tài xế lái Dịch vụ Luxury theo giờ
-                </p>
-              </div>
-            </button>
-
-          </div>
-        </div>
-
-        {/* Group 3: Thuê lái theo ngày (24h) */}
-        <div className="space-y-2 pt-1">
-          <p className="text-xs font-extrabold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5 text-emerald-600" />
-            <span>C. Thuê lái theo ngày (Gói 24h)</span>
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            
-            {/* Thuê theo ngày (Ô tô / Xe máy) */}
-            <button
-              type="button"
-              onClick={() => setVehicleType('Thuê theo ngày (Ô tô / Xe máy)')}
-              className={`p-3.5 rounded-xl border text-left transition-all relative flex items-center gap-3 cursor-pointer ${
-                vehicleType === 'Thuê theo ngày (Ô tô / Xe máy)'
-                  ? 'bg-amber-500 text-slate-950 border-amber-500 font-bold shadow-md ring-2 ring-amber-400'
-                  : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-amber-300 hover:bg-amber-50/50'
-              }`}
-            >
-              <div className={`p-2 rounded-lg ${vehicleType === 'Thuê theo ngày (Ô tô / Xe máy)' ? 'bg-slate-950 text-amber-400' : 'bg-slate-200 text-slate-700'}`}>
-                <Car className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="font-extrabold text-xs">Theo ngày: Ô tô / Xe máy</p>
-                <p className={`text-[11px] mt-0.5 ${vehicleType === 'Thuê theo ngày (Ô tô / Xe máy)' ? 'text-slate-950 font-semibold' : 'text-slate-500'}`}>
-                  Thuê tài xế lái ô tô, xe máy trọn ngày
-                </p>
-              </div>
-            </button>
-
-            {/* Thuê theo ngày (Dịch vụ Luxury) */}
-            <button
-              type="button"
-              onClick={() => setVehicleType('Thuê theo ngày (Dịch vụ Luxury)')}
-              className={`p-3.5 rounded-xl border text-left transition-all relative flex items-center gap-3 cursor-pointer ${
-                vehicleType === 'Thuê theo ngày (Dịch vụ Luxury)'
-                  ? 'bg-amber-500 text-slate-950 border-amber-500 font-bold shadow-md ring-2 ring-amber-400'
-                  : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-amber-300 hover:bg-amber-50/50'
-              }`}
-            >
-              <div className={`p-2 rounded-lg ${vehicleType === 'Thuê theo ngày (Dịch vụ Luxury)' ? 'bg-slate-950 text-amber-400' : 'bg-slate-200 text-slate-700'}`}>
-                <ShieldCheck className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="font-extrabold text-xs">Theo ngày: Dịch vụ Luxury</p>
-                <p className={`text-[11px] mt-0.5 ${vehicleType === 'Thuê theo ngày (Dịch vụ Luxury)' ? 'text-slate-950 font-semibold' : 'text-slate-500'}`}>
-                  Thuê tài xế lái Dịch vụ Luxury trọn ngày
-                </p>
-              </div>
-            </button>
-
-          </div>
-
-          {/* Note placed directly under Daily Rental options */}
-          <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl flex items-start gap-2 text-xs text-amber-900 font-bold mt-2">
-            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-            <p>(Lưu ý: Giá trên chưa bao gồm hỗ trợ chi phí ăn ở cho tài xế)</p>
-          </div>
         </div>
 
         {/* Hourly Hours Input Box (If vehicleType includes 'Thuê theo giờ') */}
         {vehicleType.includes('Thuê theo giờ') && (
           <div className="bg-amber-50/80 p-4 rounded-xl border border-amber-300 space-y-2 shadow-xs animate-fadeIn">
-            <label className="text-xs font-extrabold text-slate-900 block">
-              Nhập số giờ thuê tài xế:
-            </label>
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-extrabold text-slate-900 block">
+                Số giờ thuê tài xế (Tối thiểu 3 tiếng):
+              </label>
+              <span className="text-[11px] font-bold text-amber-900 bg-amber-200/90 px-2 py-0.5 rounded border border-amber-300">
+                Combo 3h đầu: 450.000đ (+100k/h tiếp)
+              </span>
+            </div>
             <div className="flex items-center gap-3">
               <input
                 type="number"
-                min={1}
+                min={3}
                 max={24}
                 value={hourlyHours}
                 onChange={(e) => {
                   const val = parseInt(e.target.value, 10);
-                  setHourlyHours(isNaN(val) ? 1 : Math.max(1, val));
+                  setHourlyHours(isNaN(val) ? 3 : Math.max(3, val));
                 }}
-                placeholder="Nhập số giờ (ví dụ: 3)"
+                placeholder="Nhập số giờ (tối thiểu 3h)"
                 className="w-full sm:w-56 px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-inner"
               />
               <span className="text-xs font-bold text-slate-700 shrink-0">giờ</span>
             </div>
+            <p className="text-[11px] text-slate-600">
+              * Khóa block 10 tiếng (1.150.000đ). Từ tiếng thứ 4 trở đi cộng thêm 100.000đ/giờ.
+            </p>
           </div>
         )}
 
         {/* Daily Days Input Box (If vehicleType includes 'Thuê theo ngày') */}
         {vehicleType.includes('Thuê theo ngày') && (
           <div className="bg-emerald-50/80 p-4 rounded-xl border border-emerald-300 space-y-2 shadow-xs animate-fadeIn">
-            <label className="text-xs font-extrabold text-slate-900 block">
-              Nhập số ngày thuê tài xế (24h/ngày):
-            </label>
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-extrabold text-slate-900 block">
+                Nhập số ngày thuê tài xế (Gói 24h/ngày):
+              </label>
+              <span className="text-[11px] font-bold text-emerald-900 bg-emerald-200/90 px-2 py-0.5 rounded border border-emerald-300">
+                1.500.000đ / ngày
+              </span>
+            </div>
             <div className="flex items-center gap-3">
               <input
                 type="number"
@@ -1286,6 +1190,9 @@ export const BookingForm: React.FC<BookingFormProps> = ({
               />
               <span className="text-xs font-bold text-slate-700 shrink-0">ngày</span>
             </div>
+            <p className="text-[11px] text-amber-900 font-bold">
+              (Lưu ý: Giá trên chưa bao gồm hỗ trợ chi phí ăn ở cho tài xế nếu đi xa hoặc qua đêm)
+            </p>
           </div>
         )}
 
@@ -1550,85 +1457,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({
         </div>
       </div>
 
-      {/* Section 6: VAT Invoice Option */}
-      <div className="space-y-3 pt-2 border-t border-slate-200">
-        
-        <div className="flex items-center justify-between">
-          <label className="flex items-center gap-3 cursor-pointer">
-            <div className="relative inline-block w-10 h-6 align-middle select-none transition duration-200 ease-in">
-              <input
-                type="checkbox"
-                checked={needVat}
-                onChange={(e) => setNeedVat(e.target.checked)}
-                className="toggle-checkbox absolute block w-4 h-4 rounded-full bg-white border-4 appearance-none cursor-pointer left-1 top-1 checked:right-1 checked:left-auto"
-                style={{
-                  transform: needVat ? 'translateX(16px)' : 'translateX(0px)',
-                  backgroundColor: needVat ? '#F59E0B' : '#ffffff'
-                }}
-              />
-              <span className={`toggle-label block overflow-hidden h-6 rounded-full cursor-pointer border ${needVat ? 'bg-amber-100 border-amber-400' : 'bg-slate-100 border-slate-300'}`}></span>
-            </div>
-            <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-              <FileText className="w-4 h-4 text-amber-600" />
-              <span>{t.form.vatCheck}</span>
-            </span>
-          </label>
-        </div>
 
-        {/* Conditional VAT Fields */}
-        {needVat && (
-          <div className="bg-slate-50 p-4 rounded-xl border border-amber-300 space-y-3 animate-fadeIn">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">{t.form.companyName}</label>
-                <input
-                  type="text"
-                  placeholder={t.form.companyNamePlaceholder}
-                  value={vatDetails.companyName}
-                  onChange={(e) => setVatDetails({ ...vatDetails, companyName: e.target.value })}
-                  className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-900"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">{t.form.taxCode}</label>
-                <input
-                  type="text"
-                  placeholder={t.form.taxCodePlaceholder}
-                  value={vatDetails.taxCode}
-                  onChange={(e) => setVatDetails({ ...vatDetails, taxCode: e.target.value })}
-                  className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-900"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">{t.form.companyAddress}</label>
-                <input
-                  type="text"
-                  placeholder={t.form.companyAddressPlaceholder}
-                  value={vatDetails.companyAddress}
-                  onChange={(e) => setVatDetails({ ...vatDetails, companyAddress: e.target.value })}
-                  className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-900"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">{t.form.vatEmail}</label>
-                <input
-                  type="email"
-                  placeholder={t.form.vatEmailPlaceholder}
-                  value={vatDetails.email}
-                  onChange={(e) => setVatDetails({ ...vatDetails, email: e.target.value })}
-                  className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-900"
-                />
-              </div>
-            </div>
-          </div>
-        )}
-
-      </div>
 
       {/* Modal Save Favorite Location */}
       {isSaveFavoriteModalOpen && targetLocationToSave && (
