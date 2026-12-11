@@ -231,32 +231,6 @@ export const CostSummaryCard: React.FC<CostSummaryCardProps> = ({
 
       </div>
 
-      {/* Banner Đặt xe đi tỉnh, đường dài */}
-      <div className="p-3.5 bg-gradient-to-r from-amber-50 via-orange-50 to-amber-50 border-2 border-amber-400 rounded-xl shadow-xs space-y-2.5 animate-fadeIn">
-        <div className="flex items-start gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-amber-400 text-slate-950 flex items-center justify-center font-black shrink-0 shadow-xs mt-0.5">
-            <PhoneCall className="w-4.5 h-4.5" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-xs font-black text-amber-950 uppercase leading-snug tracking-wide">
-              QUÝ KHÁCH CẦN ĐẶT TÀI XẾ ĐI TỈNH, ĐƯỜNG DÀI VUI LÒNG LIÊN HỆ TRỰC TIẾP ĐỂ ĐƯỢC HỖ TRỢ TƯ VẤN GIÁ TỐT NHẤT
-            </p>
-            <p className="text-[11px] text-slate-600 font-semibold mt-1">
-              Tư vấn trực tiếp 24/7 • Hotline: <span className="font-bold text-amber-900">0877.683.536</span>
-            </p>
-          </div>
-        </div>
-        <div className="pt-2 border-t border-amber-200/80 flex items-center justify-end">
-          <a
-            href="tel:0877683536"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 font-black text-xs sm:text-sm rounded-xl border border-amber-500 shadow-sm transition-all cursor-pointer"
-          >
-            <PhoneCall className="w-4 h-4 fill-slate-950" />
-            <span>GỌI NGAY</span>
-          </a>
-        </div>
-      </div>
-
       {/* Action Buttons Section */}
       <div className="space-y-2.5 pt-2">
         

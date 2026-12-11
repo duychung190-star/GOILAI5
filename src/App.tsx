@@ -616,7 +616,6 @@ export default function App() {
               promoCode={promoCode}
               setPromoCode={setPromoCode}
               onFormValidationFail={(msg) => setValidationError(msg)}
-              onOpenPhoneAuth={() => setIsPhoneAuthOpen(true)}
               isAsPerPriceTable={isEffectiveAsPerPriceTable}
               setIsAsPerPriceTable={setIsAsPerPriceTable}
               onOpenPriceTable={() => setIsPriceTableOpen(true)}

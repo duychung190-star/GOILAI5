@@ -3,7 +3,7 @@ import { LocationPoint, VehicleTypeOption, VatDetails, SearchSuggestion, PriceBr
 import { PriceCalculator } from '../utils/PriceCalculator';
 import { autoCompleteGoong, getPlaceDetailGoong, reverseGeocodeGoong } from '../utils/goong';
 import { useLanguage } from '../i18n/LanguageContext';
-import { MapPin, Navigation, Car, Bike, ShieldCheck, Clock, FileText, User, Phone, PhoneCall, Edit3, Sparkles, Check, AlertCircle, Calculator, Route, Ticket, Tag, Percent, Star, Bookmark, Trash2, Plus, Heart, X, CheckCircle } from 'lucide-react';
+import { MapPin, Navigation, Car, Clock, FileText, User, Phone, PhoneCall, Edit3, Sparkles, Check, AlertCircle, Calculator, Route, Tag, Heart, X, CheckCircle } from 'lucide-react';
 
 interface BookingFormProps {
   customerName: string;
@@ -33,7 +33,6 @@ interface BookingFormProps {
   promoCode?: string;
   setPromoCode?: (code: string) => void;
   onFormValidationFail: (msg: string) => void;
-  onOpenPhoneAuth?: () => void;
   isAsPerPriceTable?: boolean;
   setIsAsPerPriceTable?: (val: boolean) => void;
   onOpenPriceTable?: () => void;
@@ -67,7 +66,6 @@ export const BookingForm: React.FC<BookingFormProps> = ({
   promoCode = 'GOILAI10',
   setPromoCode,
   onFormValidationFail,
-  onOpenPhoneAuth,
   isAsPerPriceTable = false,
   setIsAsPerPriceTable,
   onOpenPriceTable
@@ -75,30 +73,6 @@ export const BookingForm: React.FC<BookingFormProps> = ({
   const { t } = useLanguage();
   const [pickupInput, setPickupInput] = useState(pickup?.address || '');
   const [destInput, setDestInput] = useState(destination?.address || '');
-  
-  const [couponInput, setCouponInput] = useState(promoCode || 'GOILAI10');
-
-  useEffect(() => {
-    if (promoCode !== couponInput) {
-      setCouponInput(promoCode || 'GOILAI10');
-    }
-  }, [promoCode]);
-
-  const handleCouponInputChange = (val: string) => {
-    const formatted = val.toUpperCase();
-    setCouponInput(formatted);
-    if (setPromoCode) {
-      setPromoCode(formatted.trim());
-    }
-  };
-
-  const handleApplyCoupon = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const codeToApply = couponInput.trim().toUpperCase();
-    if (setPromoCode) {
-      setPromoCode(codeToApply);
-    }
-  };
   
   const [pickupSuggestions, setPickupSuggestions] = useState<SearchSuggestion[]>([]);
   const [destSuggestions, setDestSuggestions] = useState<SearchSuggestion[]>([]);
@@ -113,6 +87,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({
   const [timeOption, setTimeOption] = useState<'NOW' | 'SCHEDULED'>('NOW');
   const [isGpsDenied, setIsGpsDenied] = useState(false);
   const pickupInputRef = useRef<HTMLInputElement>(null);
+  const destInputRef = useRef<HTMLInputElement>(null);
 
   // Favorite Places state & LocalStorage sync
   const [favoriteLocations, setFavoriteLocations] = useState<Array<{ id: string; label: string; address: string; lat: number; lng: number }>>(() => {
@@ -125,30 +100,8 @@ export const BookingForm: React.FC<BookingFormProps> = ({
     } catch (e) {
       console.error('Failed to load favorites from localStorage', e);
     }
-    return [
-      { id: 'fav-home', label: '🏠 Nhà riêng', address: 'Quận Hoàn Kiếm, Hà Nội', lat: 21.0285, lng: 105.8542 },
-      { id: 'fav-work', label: '🏢 Cơ quan', address: 'Quận Cầu Giấy, Hà Nội', lat: 21.0362, lng: 105.7905 }
-    ];
+    return [];
   });
-
-  // 5 Recent Booking Locations state & LocalStorage sync
-  const [recentLocations, setRecentLocations] = useState<Array<{ id: string; address: string; lat: number; lng: number; timeLabel?: string }>>(() => {
-    try {
-      const saved = localStorage.getItem('dgo_recent_locations');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed.slice(0, 5);
-      }
-    } catch (e) {
-      console.error('Failed to load recent locations from localStorage', e);
-    }
-    return [
-      { id: 'rec-1', address: 'Sân bay Quốc tế Nội Bài, Hà Nội', lat: 21.2187, lng: 105.8042, timeLabel: 'Đã đặt gần đây' },
-      { id: 'rec-2', address: '1 Quốc Tử Giám, Đống Đa, Hà Nội', lat: 21.0285, lng: 105.8355, timeLabel: 'Đã đặt gần đây' }
-    ];
-  });
-
-  const [activeLocationTab, setActiveLocationTab] = useState<'favorites' | 'recents'>('favorites');
 
   const [isSaveFavoriteModalOpen, setIsSaveFavoriteModalOpen] = useState(false);
   const [targetLocationToSave, setTargetLocationToSave] = useState<{ address: string; lat: number; lng: number; defaultType?: 'pickup' | 'dest' } | null>(null);
@@ -164,42 +117,29 @@ export const BookingForm: React.FC<BookingFormProps> = ({
     }
   }, [favoriteLocations]);
 
-  // Sync recent locations to localStorage
-  useEffect(() => {
-    try {
-      localStorage.setItem('dgo_recent_locations', JSON.stringify(recentLocations));
-    } catch (e) {
-      console.error('Failed to save recent locations to localStorage', e);
-    }
-  }, [recentLocations]);
-
-  // Helper to add a location to recent locations list (max 5, latest first)
-  const addRecentLocation = (address: string, lat: number = 21.0285, lng: number = 105.8542) => {
-    if (!address || address.trim().length < 3) return;
-    const cleanAddr = address.trim();
-    setRecentLocations(prev => {
-      const filtered = prev.filter(item => item.address.toLowerCase().trim() !== cleanAddr.toLowerCase());
-      const updated = [
-        { id: 'rec-' + Date.now() + Math.random(), address: cleanAddr, lat, lng, timeLabel: 'Chuyến vừa đặt' },
-        ...filtered
-      ].slice(0, 5);
-      return updated;
-    });
+  // Check if an address is already saved as favorite
+  const isAddressFavorite = (addr: string) => {
+    const clean = addr.trim().toLowerCase();
+    if (!clean) return false;
+    return favoriteLocations.some((f) => f.address.trim().toLowerCase() === clean);
   };
 
-  // Delete a recent location
-  const handleDeleteRecent = (id: string) => {
-    setRecentLocations(prev => prev.filter(item => item.id !== id));
-  };
-
-  // Handle open save favorite modal
-  const handleOpenSaveFavorite = (loc: LocationPoint | null, defaultType: 'pickup' | 'dest') => {
-    if (!loc || !loc.address) {
+  // Handle open save favorite modal or toggle off
+  const handleToggleFavorite = (loc: LocationPoint | null, defaultType: 'pickup' | 'dest') => {
+    if (!loc || !loc.address || !loc.address.trim()) {
       onFormValidationFail('Vui lòng nhập hoặc chọn địa chỉ trước khi lưu vào Yêu thích.');
       return;
     }
+    const cleanAddr = loc.address.trim().toLowerCase();
+    const existing = favoriteLocations.find((f) => f.address.trim().toLowerCase() === cleanAddr);
+    if (existing) {
+      setFavoriteLocations((prev) => prev.filter((item) => item.id !== existing.id));
+      setSaveSuccessMsg(`Đã bỏ "${existing.label}" khỏi Danh sách Yêu thích.`);
+      setTimeout(() => setSaveSuccessMsg(null), 2500);
+      return;
+    }
     setTargetLocationToSave({
-      address: loc.address,
+      address: loc.address.trim(),
       lat: loc.lat || 21.0285,
       lng: loc.lng || 105.8542,
       defaultType
@@ -228,22 +168,6 @@ export const BookingForm: React.FC<BookingFormProps> = ({
 
     setSaveSuccessMsg(`Đã lưu "${label}" vào Danh sách Yêu thích!`);
     setTimeout(() => setSaveSuccessMsg(null), 3500);
-  };
-
-  // Delete favorite location
-  const handleDeleteFavorite = (id: string) => {
-    setFavoriteLocations(prev => prev.filter(item => item.id !== id));
-  };
-
-  // Apply favorite as pickup or dest
-  const handleApplyFavorite = (fav: { address: string; lat: number; lng: number }, type: 'pickup' | 'dest') => {
-    if (type === 'pickup') {
-      setPickupInput(fav.address);
-      setPickup({ address: fav.address, lat: fav.lat, lng: fav.lng });
-    } else {
-      setDestInput(fav.address);
-      setDestination({ address: fav.address, lat: fav.lat, lng: fav.lng });
-    }
   };
 
   // Sync internal input string when pickup/destination state changes externally (e.g. via map click)
@@ -458,14 +382,6 @@ export const BookingForm: React.FC<BookingFormProps> = ({
     );
   };
 
-  // Preset location quick picks for convenience
-  const quickDestinations = [
-    { name: 'Sân bay Nội Bài', lat: 21.2187, lng: 105.8042, address: 'Cảng hàng không Quốc tế Nội Bài, Hà Nội' },
-    { name: 'Sân bay Tân Sơn Nhất', lat: 10.8185, lng: 106.6588, address: 'Cảng hàng không Quốc tế Tân Sơn Nhất, TP.HCM' },
-    { name: 'Bến xe Mỹ Đình', lat: 21.0282, lng: 105.7783, address: 'Bến xe Mỹ Đình, Nam Từ Liêm, Hà Nội' },
-    { name: 'Phố Cổ / Hoàn Kiếm', lat: 21.0333, lng: 105.8500, address: 'Quận Hoàn Kiếm, Hà Nội' }
-  ];
-
   return (
     <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-lg shadow-slate-200/50 space-y-6">
       
@@ -476,17 +392,6 @@ export const BookingForm: React.FC<BookingFormProps> = ({
             <User className="w-4 h-4" />
             <span>{t.form.secCustomer}</span>
           </h3>
-
-          {onOpenPhoneAuth && (
-            <button
-              type="button"
-              onClick={onOpenPhoneAuth}
-              className="text-[11px] font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 px-2.5 py-1 rounded-lg border border-amber-300 flex items-center gap-1 shrink-0 self-start sm:self-auto transition-all"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-              <span>Đăng nhập SĐT (Không bắt buộc) - Nhận Voucher 10%</span>
-            </button>
-          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -563,61 +468,96 @@ export const BookingForm: React.FC<BookingFormProps> = ({
 
         {/* Pickup Address Field */}
         <div className="relative">
-          <div className="flex items-center justify-between mb-1.5 flex-wrap gap-2">
-            <label className="block text-xs font-semibold text-slate-700">
-              {t.form.pickupLabel} <span className="text-rose-500">*</span>
-            </label>
+          <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+            {t.form.pickupLabel} <span className="text-rose-500">*</span>
+          </label>
 
-            <div className="flex items-center gap-1.5">
-              {pickupInput && pickupInput.trim().length > 3 && (
-                <button
-                  type="button"
-                  onClick={() => handleOpenSaveFavorite(pickup || { address: pickupInput, lat: 21.0285, lng: 105.8542 }, 'pickup')}
-                  className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-900 hover:text-amber-950 bg-amber-100 hover:bg-amber-200 px-2.5 py-1 rounded-lg border border-amber-300 transition-all cursor-pointer shadow-2xs active:scale-95"
-                  title="Lưu điểm đón này vào danh sách Yêu thích"
-                >
-                  <Star className="w-3.5 h-3.5 text-amber-600 fill-amber-400" />
-                  <span>Lưu Yêu thích</span>
-                </button>
+          <div className="flex items-center gap-2">
+            {/* GPS Location Button (Left of input, icon only) */}
+            <button
+              type="button"
+              onClick={handleGetCurrentLocation}
+              disabled={isLoadingGps}
+              className="h-[42px] w-[42px] flex items-center justify-center rounded-xl text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 transition-all cursor-pointer shadow-xs active:scale-95 shrink-0 disabled:opacity-70"
+              title={isLoadingGps ? t.form.gettingGps : t.form.getGpsBtn}
+              aria-label={t.form.getGpsBtn}
+            >
+              <Navigation className={`w-4 h-4 text-emerald-600 ${isLoadingGps ? 'animate-spin text-amber-500' : ''}`} />
+            </button>
+
+            {/* Pickup Input */}
+            <div className="relative flex-1">
+              <span className="w-3 h-3 rounded-full bg-emerald-500 absolute left-3.5 top-3.5 border-2 border-white shadow-sm"></span>
+              <input
+                ref={pickupInputRef}
+                type="text"
+                placeholder={isLoadingGps ? 'Đang định vị vị trí GPS và tìm địa chỉ...' : isGpsDenied ? 'Gõ tên đường, địa điểm (Sân bay, Khách sạn...)' : t.form.pickupPlaceholder}
+                value={pickupInput}
+                onChange={(e) => {
+                  setPickupInput(e.target.value);
+                  setPickupDropdownOpen(true);
+                }}
+                onFocus={() => setPickupDropdownOpen(true)}
+                onBlur={handlePickupBlur}
+                disabled={isLoadingGps}
+                className={`w-full bg-slate-50 border rounded-xl py-2.5 pl-9 pr-10 text-sm text-slate-900 placeholder-slate-400 outline-none transition-all disabled:opacity-80 ${
+                  isGpsDenied ? 'border-amber-400 ring-2 ring-amber-400/30' : 'border-slate-300 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500'
+                }`}
+              />
+              {(isSearchingPickup || isLoadingGps) && (
+                <div className="absolute right-3 top-3 flex items-center gap-1.5">
+                  <div className="w-4 h-4 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
+                </div>
               )}
 
-              {/* GPS Location Button */}
-              <button
-                type="button"
-                onClick={handleGetCurrentLocation}
-                disabled={isLoadingGps}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg border border-emerald-300 transition-all cursor-pointer shadow-sm active:scale-95"
-                title="GPS"
-              >
-                <Navigation className={`w-3.5 h-3.5 text-emerald-600 ${isLoadingGps ? 'animate-spin text-amber-500' : ''}`} />
-                <span>{isLoadingGps ? t.form.gettingGps : t.form.getGpsBtn}</span>
-              </button>
+              {/* Autocomplete Dropdown for Pickup */}
+              {pickupDropdownOpen && (pickupSuggestions.length > 0 || isSearchingPickup) && (
+                <div className="absolute z-50 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl overflow-hidden max-h-64 overflow-y-auto">
+                  <div className="bg-slate-50 px-3 py-1.5 border-b border-slate-200 flex items-center justify-between text-[11px] text-slate-600 font-semibold">
+                    <span className="flex items-center gap-1 text-emerald-700">
+                      <Sparkles className="w-3 h-3" />
+                      <span>Google Places Autocomplete</span>
+                    </span>
+                    <span>Gợi ý địa chỉ tự động</span>
+                  </div>
+                  {isSearchingPickup && pickupSuggestions.length === 0 && (
+                    <div className="p-4 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
+                      <div className="w-3.5 h-3.5 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
+                      <span>Đang tìm kiếm gợi ý địa chỉ...</span>
+                    </div>
+                  )}
+                  {pickupSuggestions.map((item) => (
+                    <button
+                      key={item.place_id}
+                      type="button"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        handleSelectPickupSuggestion(item);
+                      }}
+                      className="w-full text-left px-3.5 py-2.5 hover:bg-amber-50 text-xs text-slate-800 border-b border-slate-100 flex items-start gap-2.5 transition-colors cursor-pointer"
+                    >
+                      <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                      <span className="line-clamp-2 leading-relaxed">{item.display_name}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
-          </div>
 
-          <div className="relative">
-            <span className="w-3 h-3 rounded-full bg-emerald-500 absolute left-3.5 top-3.5 border-2 border-white shadow-sm"></span>
-            <input
-              ref={pickupInputRef}
-              type="text"
-              placeholder={isLoadingGps ? 'Đang định vị vị trí GPS và tìm địa chỉ...' : isGpsDenied ? 'Gõ tên đường, địa điểm (Sân bay, Khách sạn...)' : t.form.pickupPlaceholder}
-              value={pickupInput}
-              onChange={(e) => {
-                setPickupInput(e.target.value);
-                setPickupDropdownOpen(true);
-              }}
-              onFocus={() => setPickupDropdownOpen(true)}
-              onBlur={handlePickupBlur}
-              disabled={isLoadingGps}
-              className={`w-full bg-slate-50 border rounded-xl py-2.5 pl-9 pr-10 text-sm text-slate-900 placeholder-slate-400 outline-none transition-all disabled:opacity-80 ${
-                isGpsDenied ? 'border-amber-400 ring-2 ring-amber-400/30' : 'border-slate-300 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500'
+            {/* Favorite Heart Button (Right of pickup input, icon only) */}
+            <button
+              type="button"
+              onClick={() => handleToggleFavorite(pickup || (pickupInput.trim() ? { address: pickupInput, lat: 21.0285, lng: 105.8542 } : null), 'pickup')}
+              className={`h-[42px] w-[42px] flex items-center justify-center rounded-xl border transition-all cursor-pointer shadow-xs active:scale-95 shrink-0 ${
+                isAddressFavorite(pickupInput)
+                  ? 'bg-rose-500 border-rose-500 text-white'
+                  : 'bg-rose-50 hover:bg-rose-100 border-rose-200 text-rose-500'
               }`}
-            />
-            {(isSearchingPickup || isLoadingGps) && (
-              <div className="absolute right-3 top-3 flex items-center gap-1.5">
-                <div className="w-4 h-4 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
-              </div>
-            )}
+              title="Lưu điểm đón này vào danh sách Yêu thích"
+              aria-label="Lưu điểm đón yêu thích"
+            >
+              <Heart className={`w-4 h-4 ${isAddressFavorite(pickupInput) ? 'fill-white text-white' : 'text-rose-500'}`} />
+            </button>
           </div>
 
           {/* GPS Denied Fallback Notice */}
@@ -639,421 +579,163 @@ export const BookingForm: React.FC<BookingFormProps> = ({
               </div>
             </div>
           )}
-
-          {/* Autocomplete Dropdown for Pickup */}
-          {pickupDropdownOpen && (pickupSuggestions.length > 0 || isSearchingPickup) && (
-            <div className="absolute z-50 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl overflow-hidden max-h-64 overflow-y-auto">
-              <div className="bg-slate-50 px-3 py-1.5 border-b border-slate-200 flex items-center justify-between text-[11px] text-slate-600 font-semibold">
-                <span className="flex items-center gap-1 text-emerald-700">
-                  <Sparkles className="w-3 h-3" />
-                  <span>Google Places Autocomplete</span>
-                </span>
-                <span>Gợi ý địa chỉ tự động</span>
-              </div>
-              {isSearchingPickup && pickupSuggestions.length === 0 && (
-                <div className="p-4 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
-                  <div className="w-3.5 h-3.5 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
-                  <span>Đang tìm kiếm gợi ý địa chỉ...</span>
-                </div>
-              )}
-              {pickupSuggestions.map((item) => (
-                <button
-                  key={item.place_id}
-                  type="button"
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    handleSelectPickupSuggestion(item);
-                  }}
-                  className="w-full text-left px-3.5 py-2.5 hover:bg-amber-50 text-xs text-slate-800 border-b border-slate-100 flex items-start gap-2.5 transition-colors cursor-pointer"
-                >
-                  <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                  <span className="line-clamp-2 leading-relaxed">{item.display_name}</span>
-                </button>
-              ))}
-            </div>
-          )}
         </div>
 
         {/* Destination Address Field */}
         <div className="relative">
-          <div className="flex items-center justify-between mb-1.5 flex-wrap gap-2">
-            <label className="block text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-              <span>{t.form.destLabel}</span>
-              <span className="text-amber-800 font-bold text-[11px] bg-amber-100/90 border border-amber-300 px-2 py-0.5 rounded-md">
-                (Để trống nếu đi nhiều điểm / ĐI THEO BẢNG GIÁ)
-              </span>
-            </label>
+          <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+            {t.form.destLabel}
+          </label>
 
-            <div className="flex items-center gap-1.5">
-              {onOpenPriceTable && (
-                <button
-                  type="button"
-                  onClick={onOpenPriceTable}
-                  className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-900 hover:text-amber-950 bg-amber-200/80 hover:bg-amber-300 px-2.5 py-1 rounded-lg border border-amber-300 transition-all cursor-pointer shadow-2xs active:scale-95"
-                  title="Xem BẢNG GIÁ niêm yết"
-                >
-                  <FileText className="w-3.5 h-3.5 text-amber-700" />
-                  <span>BẢNG GIÁ</span>
-                </button>
-              )}
-
-              {destInput && destInput.trim().length > 3 && (
-                <button
-                  type="button"
-                  onClick={() => handleOpenSaveFavorite(destination || { address: destInput, lat: 21.0285, lng: 105.8542 }, 'dest')}
-                  className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-900 hover:text-rose-950 bg-rose-100 hover:bg-rose-200 px-2.5 py-1 rounded-lg border border-rose-300 transition-all cursor-pointer shadow-2xs active:scale-95"
-                  title="Lưu điểm đến này vào danh sách Yêu thích"
-                >
-                  <Star className="w-3.5 h-3.5 text-rose-600 fill-rose-400" />
-                  <span>Lưu Yêu thích</span>
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div className="relative">
-            <span className="w-3 h-3 rounded-full bg-rose-500 absolute left-3.5 top-3.5 border-2 border-white shadow-sm"></span>
-            <input
-              type="text"
-              placeholder={isAsPerPriceTable || !destInput ? "Đi nhiều điểm / Chưa có điểm đến cụ thể (ĐI THEO BẢNG GIÁ)" : t.form.destPlaceholder}
-              value={destInput}
-              onChange={(e) => {
-                const val = e.target.value;
-                setDestInput(val);
-                setDestDropdownOpen(true);
-                if (val.trim().length > 0 && setIsAsPerPriceTable) {
-                  setIsAsPerPriceTable(false);
-                }
-              }}
-              onFocus={() => setDestDropdownOpen(true)}
-              onBlur={handleDestBlur}
-              className={`w-full bg-slate-50 border rounded-xl py-2.5 pl-9 pr-10 text-sm text-slate-900 placeholder-slate-400 outline-none transition-all ${
-                isAsPerPriceTable || !destInput.trim() 
-                  ? 'border-amber-400 bg-amber-50/40 focus:border-amber-500 focus:ring-1 focus:ring-amber-500'
-                  : 'border-slate-300 focus:border-rose-500 focus:ring-1 focus:ring-rose-500'
-              }`}
-            />
-            {isSearchingDest && (
-              <div className="absolute right-3 top-3">
-                <div className="w-4 h-4 border-2 border-rose-500 border-t-transparent rounded-full animate-spin" />
-              </div>
-            )}
-            {destInput && (
-              <button
-                type="button"
-                onClick={() => {
-                  setDestInput('');
-                  setDestination(null);
-                  if (setIsAsPerPriceTable) setIsAsPerPriceTable(true);
-                }}
-                className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
-                title="Xóa điểm đến để chọn ĐI THEO BẢNG GIÁ"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-
-          {/* Special Toggle / State for 'ĐI THEO BẢNG GIÁ' (When empty or explicitly chosen) */}
-          <div className="mt-2 p-3 bg-gradient-to-r from-amber-50 via-amber-100/50 to-orange-50 border-2 border-amber-400 rounded-xl space-y-2 text-xs text-slate-800 animate-fadeIn shadow-xs">
-            <div className="flex items-center justify-between flex-wrap gap-2">
-              <label className="inline-flex items-center gap-2 cursor-pointer font-bold text-amber-950 text-xs">
-                <input
-                  type="checkbox"
-                  checked={isAsPerPriceTable || !destInput.trim()}
-                  onChange={(e) => {
-                    const checked = e.target.checked;
-                    if (setIsAsPerPriceTable) setIsAsPerPriceTable(checked);
-                    if (checked) {
-                      setDestInput('');
-                      setDestination(null);
-                    }
-                  }}
-                  className="w-4.5 h-4.5 accent-amber-500 rounded cursor-pointer"
-                />
-                <span className="flex items-center gap-1.5 flex-wrap">
-                  <span>Đi nhiều điểm / Chưa có điểm đến —</span>
-                  <span className="bg-amber-400 text-slate-950 px-2.5 py-0.5 rounded-md font-black tracking-wider text-[11px] uppercase shadow-2xs border border-amber-500">
-                    ĐI THEO BẢNG GIÁ
-                  </span>
-                </span>
-              </label>
-
-              {onOpenPriceTable && (
-                <button
-                  type="button"
-                  onClick={onOpenPriceTable}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-lg text-xs transition-all shadow-xs cursor-pointer active:scale-95"
-                >
-                  <FileText className="w-3.5 h-3.5" />
-                  <span>Xem BẢNG GIÁ</span>
-                </button>
-              )}
-            </div>
-
-            {(isAsPerPriceTable || !destInput.trim()) && (
-              <div className="pt-2 border-t border-amber-300/80 flex items-start sm:items-center justify-between flex-wrap gap-2 text-[11px]">
-                <div className="space-y-0.5">
-                  <p className="text-amber-950 font-bold flex items-center gap-1.5 flex-wrap">
-                    <span>✨ Quý khách đang chọn:</span>
-                    <span className="bg-amber-400 text-slate-950 px-2 py-0.5 rounded font-black tracking-wider uppercase border border-amber-500 shadow-2xs">
-                      ĐI THEO BẢNG GIÁ
-                    </span>
-                  </p>
-                  <p className="text-slate-600">
-                    Cước phí sẽ tính minh bạch theo số km, thời gian thực tế và phí chờ 40.000đ/30 phút khi kết thúc.
-                  </p>
-                </div>
-                <div className="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-900 border border-emerald-300 px-2.5 py-1 rounded-lg font-black text-xs shrink-0 shadow-2xs">
-                  <Tag className="w-3.5 h-3.5 text-emerald-700" />
-                  <span>MÃ VOUCHER: DGO10 (-10%)</span>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Autocomplete Dropdown for Destination */}
-          {destDropdownOpen && (destSuggestions.length > 0 || isSearchingDest) && (
-            <div className="absolute z-50 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl overflow-hidden max-h-64 overflow-y-auto">
-              <div className="bg-slate-50 px-3 py-1.5 border-b border-slate-200 flex items-center justify-between text-[11px] text-slate-600 font-semibold">
-                <span className="flex items-center gap-1 text-rose-700">
-                  <Sparkles className="w-3 h-3" />
-                  <span>Google Places Autocomplete</span>
-                </span>
-                <span>Gợi ý địa chỉ tự động</span>
-              </div>
-              {isSearchingDest && destSuggestions.length === 0 && (
-                <div className="p-4 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
-                  <div className="w-3.5 h-3.5 border-2 border-rose-500 border-t-transparent rounded-full animate-spin" />
-                  <span>Đang tìm kiếm gợi ý địa chỉ...</span>
-                </div>
-              )}
-              {destSuggestions.map((item) => (
-                <button
-                  key={item.place_id}
-                  type="button"
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    handleSelectDestSuggestion(item);
-                  }}
-                  className="w-full text-left px-3.5 py-2.5 hover:bg-rose-50 text-xs text-slate-800 border-b border-slate-100 flex items-start gap-2.5 transition-colors cursor-pointer"
-                >
-                  <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0 mt-0.5" />
-                  <span className="line-clamp-2 leading-relaxed">{item.display_name}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Popular Destination Quick Chips */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-1">
-          <span className="text-[11px] text-slate-500 font-medium mr-1">Gợi ý nhanh:</span>
-          {quickDestinations.map((place) => (
+          {/* Top Row above Destination Input: "Đi theo bảng giá" on left, "Xem bảng giá" on right */}
+          <div className="flex items-center gap-2 flex-wrap mb-2">
             <button
-              key={place.name}
               type="button"
               onClick={() => {
-                setDestInput(place.address);
-                setDestination({ address: place.address, lat: place.lat, lng: place.lng });
+                const currentlyActive = isAsPerPriceTable || !destInput.trim();
+                const nextActive = !currentlyActive;
+                if (setIsAsPerPriceTable) setIsAsPerPriceTable(nextActive);
+                if (nextActive) {
+                  setDestInput('');
+                  setDestination(null);
+                } else {
+                  setTimeout(() => destInputRef.current?.focus(), 50);
+                }
               }}
-              className="px-2.5 py-1 text-[11px] font-medium bg-slate-100 hover:bg-amber-100 text-slate-700 rounded-lg border border-slate-200 transition-colors"
+              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wide border transition-all cursor-pointer active:scale-95 shadow-2xs ${
+                isAsPerPriceTable || !destInput.trim()
+                  ? 'bg-amber-400 text-slate-950 border-amber-500 ring-2 ring-amber-300/60'
+                  : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300'
+              }`}
             >
-              + {place.name}
+              <span
+                className={`w-4 h-4 rounded flex items-center justify-center border ${
+                  isAsPerPriceTable || !destInput.trim()
+                    ? 'bg-slate-950 border-slate-950 text-amber-400'
+                    : 'bg-white border-amber-400 text-transparent'
+                }`}
+              >
+                <Check className="w-3 h-3 stroke-[3]" />
+              </span>
+              <span>Đi theo bảng giá</span>
             </button>
-          ))}
-        </div>
 
-        {/* Favorite & Recent Locations Section (Persistent LocalStorage) */}
-        <div className="bg-amber-50/80 border border-amber-200/90 rounded-xl p-3 space-y-3 mt-2 shadow-2xs">
-          {/* Header Tabs */}
-          <div className="flex items-center justify-between flex-wrap gap-2 border-b border-amber-200/80 pb-2">
-            <div className="flex items-center gap-1 bg-amber-100/90 p-1 rounded-xl border border-amber-300">
+            {onOpenPriceTable && (
               <button
                 type="button"
-                onClick={() => setActiveLocationTab('favorites')}
-                className={`px-3 py-1.5 text-xs font-black rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
-                  activeLocationTab === 'favorites'
-                    ? 'bg-amber-500 text-slate-950 shadow-xs'
-                    : 'text-slate-700 hover:text-slate-950 hover:bg-amber-200/60'
-                }`}
+                onClick={onOpenPriceTable}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-amber-50 text-amber-900 font-bold rounded-lg text-xs border border-amber-300 transition-all shadow-2xs cursor-pointer active:scale-95"
+                title="Xem BẢNG GIÁ niêm yết"
               >
-                <Star className={`w-3.5 h-3.5 ${activeLocationTab === 'favorites' ? 'fill-slate-950 text-slate-950' : 'fill-amber-500 text-amber-600'}`} />
-                <span>⭐ Yêu thích ({favoriteLocations.length})</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveLocationTab('recents')}
-                className={`px-3 py-1.5 text-xs font-black rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
-                  activeLocationTab === 'recents'
-                    ? 'bg-amber-500 text-slate-950 shadow-xs'
-                    : 'text-slate-700 hover:text-slate-950 hover:bg-amber-200/60'
-                }`}
-              >
-                <Clock className="w-3.5 h-3.5 text-slate-950" />
-                <span>🕒 5 Lần đặt gần nhất ({recentLocations.length})</span>
-              </button>
-            </div>
-
-            {(pickupInput || destInput) && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (pickupInput) {
-                    handleOpenSaveFavorite(pickup || { address: pickupInput, lat: 21.0285, lng: 105.8542 }, 'pickup');
-                  } else if (destInput) {
-                    handleOpenSaveFavorite(destination || { address: destInput, lat: 21.0285, lng: 105.8542 }, 'dest');
-                  }
-                }}
-                className="text-[11px] font-extrabold text-amber-950 hover:text-slate-950 flex items-center gap-1 bg-amber-200/90 hover:bg-amber-300 px-2.5 py-1.5 rounded-lg transition-colors border border-amber-300 shadow-2xs"
-              >
-                <Plus className="w-3.5 h-3.5 text-amber-900" />
-                <span>+ Lưu địa chỉ hiện tại</span>
+                <FileText className="w-3.5 h-3.5 text-amber-700" />
+                <span>Xem bảng giá</span>
               </button>
             )}
           </div>
 
-          {/* Success Notification */}
-          {saveSuccessMsg && (
-            <div className="p-2 bg-emerald-100 text-emerald-950 border border-emerald-300 rounded-lg text-xs font-bold flex items-center gap-1.5 animate-fadeIn">
-              <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>{saveSuccessMsg}</span>
-            </div>
-          )}
+          {/* Destination Input + Right Favorite Heart Button */}
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <span className="w-3 h-3 rounded-full bg-rose-500 absolute left-3.5 top-3.5 border-2 border-white shadow-sm"></span>
+              <input
+                ref={destInputRef}
+                type="text"
+                placeholder={isAsPerPriceTable || !destInput ? "Đi nhiều điểm / Chưa có điểm đến cụ thể (ĐI THEO BẢNG GIÁ)" : t.form.destPlaceholder}
+                value={destInput}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setDestInput(val);
+                  setDestDropdownOpen(true);
+                  if (val.trim().length > 0 && setIsAsPerPriceTable) {
+                    setIsAsPerPriceTable(false);
+                  }
+                }}
+                onFocus={() => setDestDropdownOpen(true)}
+                onBlur={handleDestBlur}
+                className={`w-full bg-slate-50 border rounded-xl py-2.5 pl-9 pr-10 text-sm text-slate-900 placeholder-slate-400 outline-none transition-all ${
+                  isAsPerPriceTable || !destInput.trim() 
+                    ? 'border-amber-400 bg-amber-50/40 focus:border-amber-500 focus:ring-1 focus:ring-amber-500'
+                    : 'border-slate-300 focus:border-rose-500 focus:ring-1 focus:ring-rose-500'
+                }`}
+              />
+              {isSearchingDest && (
+                <div className="absolute right-3 top-3">
+                  <div className="w-4 h-4 border-2 border-rose-500 border-t-transparent rounded-full animate-spin" />
+                </div>
+              )}
+              {destInput && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDestInput('');
+                    setDestination(null);
+                    if (setIsAsPerPriceTable) setIsAsPerPriceTable(true);
+                  }}
+                  className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+                  title="Xóa điểm đến để chọn ĐI THEO BẢNG GIÁ"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
 
-          {/* Tab 1: Favorites */}
-          {activeLocationTab === 'favorites' && (
-            favoriteLocations.length === 0 ? (
-              <p className="text-xs text-slate-500 italic py-1">
-                Chưa có địa điểm yêu thích nào. Nhấn nút "Lưu Yêu thích" để thêm vị trí quen dùng!
-              </p>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
-                {favoriteLocations.map((fav) => (
-                  <div
-                    key={fav.id}
-                    className="bg-white border border-slate-200/90 rounded-xl p-2.5 flex flex-col justify-between gap-2 shadow-2xs hover:border-amber-400 transition-all"
-                  >
-                    <div className="flex items-start justify-between gap-1.5">
-                      <div className="min-w-0 flex-1">
-                        <span className="text-xs font-extrabold text-slate-900 flex items-center gap-1">
-                          {fav.label}
-                        </span>
-                        <p className="text-[11px] text-slate-600 line-clamp-1 truncate mt-0.5" title={fav.address}>
-                          {fav.address}
-                        </p>
-                      </div>
-                      
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteFavorite(fav.id)}
-                        className="text-slate-400 hover:text-rose-600 p-1 rounded-lg hover:bg-rose-50 transition-colors shrink-0"
-                        title="Xóa khỏi danh sách"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 pt-1.5 border-t border-slate-100">
-                      <button
-                        type="button"
-                        onClick={() => handleApplyFavorite(fav, 'pickup')}
-                        className="flex-1 py-1 px-2 text-[10px] font-bold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-300 text-center transition-colors flex items-center justify-center gap-1 active:scale-95"
-                      >
-                        <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                        <span>Chọn làm Đón</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleApplyFavorite(fav, 'dest')}
-                        className="flex-1 py-1 px-2 text-[10px] font-bold text-rose-900 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-300 text-center transition-colors flex items-center justify-center gap-1 active:scale-95"
-                      >
-                        <span className="w-2 h-2 rounded-full bg-rose-500"></span>
-                        <span>Chọn làm Đến</span>
-                      </button>
-                    </div>
+              {/* Autocomplete Dropdown for Destination */}
+              {destDropdownOpen && (destSuggestions.length > 0 || isSearchingDest) && (
+                <div className="absolute z-50 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl overflow-hidden max-h-64 overflow-y-auto">
+                  <div className="bg-slate-50 px-3 py-1.5 border-b border-slate-200 flex items-center justify-between text-[11px] text-slate-600 font-semibold">
+                    <span className="flex items-center gap-1 text-rose-700">
+                      <Sparkles className="w-3 h-3" />
+                      <span>Google Places Autocomplete</span>
+                    </span>
+                    <span>Gợi ý địa chỉ tự động</span>
                   </div>
-                ))}
-              </div>
-            )
-          )}
-
-          {/* Tab 2: 5 Recent Booking Locations */}
-          {activeLocationTab === 'recents' && (
-            recentLocations.length === 0 ? (
-              <p className="text-xs text-slate-500 italic py-1">
-                Chưa có lịch sử địa điểm gần đây. Các điểm đón/đến khi bạn đặt xe sẽ tự động lưu lại đây (tối đa 5 địa điểm).
-              </p>
-            ) : (
-              <div className="space-y-2 pt-0.5">
-                <p className="text-[11px] font-semibold text-amber-900 flex items-center gap-1">
-                  <span>🕒 5 địa điểm đón/đến bạn đã đặt gần đây nhất (tự động lưu LocalStorage):</span>
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {recentLocations.slice(0, 5).map((rec) => (
-                    <div
-                      key={rec.id}
-                      className="bg-white border border-slate-200/90 rounded-xl p-2.5 flex flex-col justify-between gap-2 shadow-2xs hover:border-amber-400 transition-all"
-                    >
-                      <div className="flex items-start justify-between gap-1.5">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1">
-                            <MapPin className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                            <span className="text-[10px] font-bold text-amber-900 bg-amber-100 px-1.5 py-0.2 rounded border border-amber-200">
-                              {rec.timeLabel || 'Đã đặt gần đây'}
-                            </span>
-                          </div>
-                          <p className="text-[11px] font-semibold text-slate-800 line-clamp-2 leading-tight mt-1" title={rec.address}>
-                            {rec.address}
-                          </p>
-                        </div>
-                        
-                        <div className="flex items-center gap-1 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => handleOpenSaveFavorite({ address: rec.address, lat: rec.lat, lng: rec.lng }, 'dest')}
-                            className="text-amber-600 hover:text-amber-800 p-1 rounded-lg hover:bg-amber-50 transition-colors"
-                            title="Lưu điểm này thành Địa điểm Yêu thích"
-                          >
-                            <Star className="w-3.5 h-3.5 fill-amber-300" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteRecent(rec.id)}
-                            className="text-slate-400 hover:text-rose-600 p-1 rounded-lg hover:bg-rose-50 transition-colors"
-                            title="Xóa khỏi lịch sử"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 pt-1.5 border-t border-slate-100">
-                        <button
-                          type="button"
-                          onClick={() => handleApplyFavorite(rec, 'pickup')}
-                          className="flex-1 py-1 px-2 text-[10px] font-bold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-300 text-center transition-colors flex items-center justify-center gap-1 active:scale-95"
-                        >
-                          <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                          <span>Chọn làm Đón</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleApplyFavorite(rec, 'dest')}
-                          className="flex-1 py-1 px-2 text-[10px] font-bold text-rose-900 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-300 text-center transition-colors flex items-center justify-center gap-1 active:scale-95"
-                        >
-                          <span className="w-2 h-2 rounded-full bg-rose-500"></span>
-                          <span>Chọn làm Đến</span>
-                        </button>
-                      </div>
+                  {isSearchingDest && destSuggestions.length === 0 && (
+                    <div className="p-4 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
+                      <div className="w-3.5 h-3.5 border-2 border-rose-500 border-t-transparent rounded-full animate-spin" />
+                      <span>Đang tìm kiếm gợi ý địa chỉ...</span>
                     </div>
+                  )}
+                  {destSuggestions.map((item) => (
+                    <button
+                      key={item.place_id}
+                      type="button"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        handleSelectDestSuggestion(item);
+                      }}
+                      className="w-full text-left px-3.5 py-2.5 hover:bg-rose-50 text-xs text-slate-800 border-b border-slate-100 flex items-start gap-2.5 transition-colors cursor-pointer"
+                    >
+                      <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0 mt-0.5" />
+                      <span className="line-clamp-2 leading-relaxed">{item.display_name}</span>
+                    </button>
                   ))}
                 </div>
-              </div>
-            )
-          )}
+              )}
+            </div>
+
+            {/* Favorite Heart Button (Right of destination input, icon only) */}
+            <button
+              type="button"
+              onClick={() => handleToggleFavorite(destination || (destInput.trim() ? { address: destInput, lat: 21.0285, lng: 105.8542 } : null), 'dest')}
+              className={`h-[42px] w-[42px] flex items-center justify-center rounded-xl border transition-all cursor-pointer shadow-xs active:scale-95 shrink-0 ${
+                isAddressFavorite(destInput)
+                  ? 'bg-rose-500 border-rose-500 text-white'
+                  : 'bg-rose-50 hover:bg-rose-100 border-rose-200 text-rose-500'
+              }`}
+              title="Lưu điểm đến này vào danh sách Yêu thích"
+              aria-label="Lưu điểm đến yêu thích"
+            >
+              <Heart className={`w-4 h-4 ${isAddressFavorite(destInput) ? 'fill-white text-white' : 'text-rose-500'}`} />
+            </button>
+          </div>
         </div>
+
+        {/* Favorite save feedback notification */}
+        {saveSuccessMsg && (
+          <div className="p-2.5 bg-emerald-100 text-emerald-950 border border-emerald-300 rounded-xl text-xs font-bold flex items-center gap-1.5 animate-fadeIn">
+            <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>{saveSuccessMsg}</span>
+          </div>
+        )}
 
         {/* Driving Route Calculation Status Indicator */}
         {isCalculatingRoute && (
@@ -1198,70 +880,17 @@ export const BookingForm: React.FC<BookingFormProps> = ({
 
       </div>
 
-        {/* Prominent Banner for First Trip Offer */}
+        {/* Prominent Banner for Default Offer */}
         <div className="bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 p-3.5 rounded-xl border border-amber-600 shadow-xs flex items-center gap-3 text-slate-950 font-black text-xs sm:text-sm">
           <Sparkles className="w-5 h-5 text-slate-950 shrink-0 animate-pulse" />
-          <div className="leading-tight">
+          <div className="leading-snug flex-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
             <p className="font-extrabold text-slate-950 text-xs sm:text-sm">
-              Ưu đãi giảm 10% cho chuyến đi đầu tiên khi nhập mã{' '}
-              <span className="bg-slate-950 text-amber-400 px-2 py-0.5 rounded-md font-mono text-xs sm:text-sm border border-amber-300 font-bold inline-block ml-0.5">
-                GOILAI10
-              </span>
+              Đã áp dụng mã giảm 10% cho chuyến đi (Mã GOILAI10 (-10%))
             </p>
+            <span className="font-black text-emerald-950 bg-white/75 px-2.5 py-0.5 rounded-lg border border-amber-700/20 text-xs shrink-0 self-start sm:self-auto">
+              Tiết kiệm {priceBreakdown && priceBreakdown.discountAmount > 0 ? PriceCalculator.formatCurrency(priceBreakdown.discountAmount) : '10%'}
+            </span>
           </div>
-        </div>
-
-        {/* Coupon / Voucher Discount Code Input Section */}
-        <div className="bg-slate-50 border border-slate-200 p-4 rounded-xl space-y-3 shadow-2xs">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-              <Ticket className="w-4 h-4 text-amber-600" />
-              <span>MÃ GIẢM GIÁ / VOUCHER KHUYẾN MÃI</span>
-            </label>
-            {priceBreakdown?.promoCode && priceBreakdown.discountAmount > 0 && (
-              <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full border border-emerald-300">
-                Đang dùng: {priceBreakdown.promoCode}
-              </span>
-            )}
-          </div>
-
-          <form onSubmit={handleApplyCoupon} className="flex gap-2">
-            <div className="relative flex-1">
-              <input
-                type="text"
-                value={couponInput}
-                onChange={(e) => handleCouponInputChange(e.target.value)}
-                placeholder="Nhập mã ưu đãi của bạn tại đây..."
-                className="w-full pl-9 pr-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 uppercase placeholder:normal-case placeholder:font-normal placeholder:text-slate-400"
-              />
-              <Tag className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-            </div>
-            <button
-              type="button"
-              onClick={() => handleApplyCoupon()}
-              className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs rounded-lg transition-colors shadow-xs shrink-0 cursor-pointer"
-            >
-              Áp Dụng
-            </button>
-          </form>
-
-          {/* Voucher Result Alert */}
-          {priceBreakdown?.promoError ? (
-            <div className="p-2.5 bg-amber-50 border border-amber-300 rounded-lg text-xs text-amber-900 font-semibold flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-              <span>{priceBreakdown.promoError}</span>
-            </div>
-          ) : priceBreakdown?.promoMessage && priceBreakdown.discountAmount > 0 ? (
-            <div className="p-2.5 bg-emerald-50 border border-emerald-300 rounded-lg text-xs text-emerald-900 font-bold flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>{priceBreakdown.promoMessage} ({priceBreakdown.discountCodeName})</span>
-              </div>
-              <span className="text-emerald-700 font-extrabold text-xs shrink-0">
-                Tiết kiệm {PriceCalculator.formatCurrency(priceBreakdown.discountAmount)}
-              </span>
-            </div>
-          ) : null}
         </div>
 
         {/* Live Distance & Estimated Total Price Banner (Google Maps Distance Matrix / Directions API) */}
@@ -1363,7 +992,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({
                         {PriceCalculator.formatCurrency(priceBreakdown.totalPrice)}
                       </span>
                       <p className="text-[10px] text-slate-500 font-normal">
-                        Nhập mã voucher để nhận ưu đãi
+                        Ưu đãi giảm 10% áp dụng mặc định
                       </p>
                     </>
                   )}
@@ -1465,7 +1094,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({
           <div className="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4 animate-scaleUp">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h4 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
-                <Star className="w-5 h-5 text-amber-500 fill-amber-400" />
+                <Heart className="w-5 h-5 text-rose-500 fill-rose-500" />
                 <span>Lưu Địa Điểm Yêu Thích</span>
               </h4>
               <button
