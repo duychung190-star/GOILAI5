@@ -133,7 +133,20 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   }, [targetMode]);
 
   const searchBoxContainerRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const activeTargetRef = useRef(activeTarget);
+
+  const resetHorizontalScroll = () => {
+    if (typeof window === 'undefined') return;
+    const reset = () => {
+      window.scrollTo({ left: 0, top: window.scrollY, behavior: 'instant' as ScrollBehavior });
+      if (document.documentElement) document.documentElement.scrollLeft = 0;
+      if (document.body) document.body.scrollLeft = 0;
+    };
+    reset();
+    setTimeout(reset, 60);
+    setTimeout(reset, 260);
+  };
   activeTargetRef.current = activeTarget;
 
   const onSelectMapLocationRef = useRef(onSelectMapLocation);
@@ -204,6 +217,8 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const handleSelectPrediction = async (item: GoongAutoCompletePrediction) => {
     setIsDropdownOpen(false);
     setIsSearching(true);
+    searchInputRef.current?.blur();
+    resetHorizontalScroll();
 
     try {
       // Fetch exact lat/lng coordinates via Goong Place Detail
@@ -233,6 +248,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         setTimeout(() => setStatusNotification(null), 4000);
 
         setSearchQuery(item.structured_formatting?.main_text || item.description.split(',')[0]);
+        resetHorizontalScroll();
       }
     } catch (err) {
       console.error('Error selecting Goong place detail:', err);
@@ -474,7 +490,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   }, [pickup, destination, routeGeometry]);
 
   return (
-    <div className="relative w-full h-full min-h-[340px] rounded-xl overflow-hidden border border-slate-200 shadow-inner bg-slate-100 flex flex-col">
+    <div className="relative w-full max-w-full min-w-0 h-full min-h-[340px] rounded-xl overflow-hidden border border-slate-200 shadow-inner bg-slate-100 flex flex-col">
       {/* =========================================================================
           ADVANCED SEARCH & LOCATION TOOLBAR (POWERED BY GOONG PLACES AUTOCOMPLETE)
           ========================================================================= */}
@@ -482,10 +498,10 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         ref={searchBoxContainerRef}
         onMouseDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
-        className="absolute top-2.5 left-2.5 right-2.5 z-[500] flex flex-col gap-1.5 pointer-events-auto"
+        className="absolute top-2.5 left-2.5 right-2.5 z-[500] flex flex-col gap-1.5 pointer-events-auto max-w-[calc(100%-1.25rem)] min-w-0"
       >
         {/* Main Toolbar Bar */}
-        <div className="bg-white/95 backdrop-blur-md rounded-xl p-1.5 shadow-lg border border-slate-200/90 flex items-center gap-1.5">
+        <div className="bg-white/95 backdrop-blur-md rounded-xl p-1.5 shadow-lg border border-slate-200/90 flex items-center gap-1.5 w-full max-w-full min-w-0">
           {/* Target Mode Toggle Button */}
           <div className="flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200 shrink-0">
             <button
@@ -517,12 +533,13 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           </div>
 
           {/* Autocomplete Search Input */}
-          <div className="relative flex-1">
+          <div className="relative flex-1 min-w-0">
             <div className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 flex items-center pointer-events-none">
               <Search className="w-4 h-4 text-slate-500" />
             </div>
 
             <input
+              ref={searchInputRef}
               type="text"
               value={searchQuery}
               onChange={(e) => {
@@ -534,12 +551,19 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                   setIsDropdownOpen(true);
                 }
               }}
+              onBlur={() => {
+                resetHorizontalScroll();
+                setTimeout(() => {
+                  setIsDropdownOpen(false);
+                  resetHorizontalScroll();
+                }, 200);
+              }}
               placeholder={
                 activeTarget === 'pickup'
-                  ? 'Tìm điểm đón qua Goong (nhà hàng, phố, sân bay...)...'
-                  : 'Tìm điểm đến qua Goong (khách sạn, KCN, phố...)...'
+                  ? 'Tìm điểm đón qua Goong...'
+                  : 'Tìm điểm đến qua Goong...'
               }
-              className="w-full bg-slate-50/90 hover:bg-slate-50 focus:bg-white text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 font-medium pl-8 pr-16 py-2 rounded-lg border border-slate-200 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none transition-all shadow-inner"
+              className="w-full min-w-0 max-w-full bg-slate-50/90 hover:bg-slate-50 focus:bg-white text-base sm:text-sm text-slate-900 placeholder:text-slate-400 font-medium pl-8 pr-10 py-2 rounded-lg border border-slate-200 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none transition-all shadow-inner"
             />
 
             {/* Right Icons: Spinner or Clear */}
@@ -591,7 +615,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         </div>
 
         {/* Quick Location Preset Chips Bar */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 w-full max-w-full min-w-0">
           {QUICK_PRESETS.map((preset) => (
             <button
               key={preset.name}
@@ -607,7 +631,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
         {/* Autocomplete Predictions Dropdown Menu */}
         {isDropdownOpen && (predictions.length > 0 || isSearching) && (
-          <div className="bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden max-h-64 overflow-y-auto mt-0.5 animate-fadeIn">
+          <div className="w-full max-w-full bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden overflow-x-hidden max-h-64 overflow-y-auto mt-0.5 animate-fadeIn">
             {/* Header info */}
             <div className="bg-slate-50 px-3 py-1.5 border-b border-slate-200 flex items-center justify-between text-[11px] text-slate-600 font-semibold">
               <span className="flex items-center gap-1 text-amber-700 font-bold">

@@ -81,7 +81,7 @@ export const VisitorCounter: React.FC = () => {
     <div className="fixed bottom-3 left-3 sm:bottom-4 sm:left-5 z-40 flex flex-col items-start" ref={cardRef}>
       {/* Detailed Stat Popover */}
       {isOpen && (
-        <div className="mb-3 w-80 sm:w-88 bg-slate-900/95 backdrop-blur-xl border border-amber-400/30 text-white rounded-2xl p-4 shadow-2xl shadow-black/60 animate-in fade-in slide-in-from-bottom-2 duration-200">
+        <div className="mb-3 w-80 max-w-[calc(100vw-1.5rem)] sm:w-88 bg-slate-900/95 backdrop-blur-xl border border-amber-400/30 text-white rounded-2xl p-4 shadow-2xl shadow-black/60 animate-in fade-in slide-in-from-bottom-2 duration-200">
           <div className="flex items-center justify-between border-b border-slate-800 pb-2.5 mb-3">
             <div className="flex items-center gap-2">
               <div className="p-1.5 bg-amber-400/10 rounded-lg text-amber-400">

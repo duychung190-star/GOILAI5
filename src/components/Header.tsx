@@ -31,18 +31,20 @@ export const Header: React.FC<HeaderProps> = ({
   const tripCount = (user as any)?.totalOrdersCount ?? user?.tripsCount ?? 0;
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-20">
+    <header className="sticky top-0 z-40 w-full max-w-full overflow-x-clip bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+      <div className="max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between gap-2 h-20 min-w-0">
           
           {/* Logo & Brand */}
-          <Logo
-            size="md"
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          />
+          <div className="min-w-0 shrink-0">
+            <Logo
+              size="md"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            />
+          </div>
 
           {/* Action Links, Language Selector & Hotline */}
-          <div className="flex items-center space-x-1.5 sm:space-x-2.5">
+          <div className="flex items-center space-x-1 sm:space-x-2.5 min-w-0">
             {/* Phone Login / Customer Loyalty Badge hidden per user request */}
 
             {/* Language Selector Dropdown */}

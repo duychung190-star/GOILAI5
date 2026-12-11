@@ -179,10 +179,25 @@ export const BookingForm: React.FC<BookingFormProps> = ({
     if (destination?.address) setDestInput(destination.address);
   }, [destination?.address]);
 
+  // Reset horizontal scroll back to 0 when virtual keyboard closes or address is selected
+  const resetHorizontalScroll = () => {
+    if (typeof window === 'undefined') return;
+    const reset = () => {
+      window.scrollTo({ left: 0, top: window.scrollY, behavior: 'instant' as ScrollBehavior });
+      if (document.documentElement) document.documentElement.scrollLeft = 0;
+      if (document.body) document.body.scrollLeft = 0;
+    };
+    reset();
+    setTimeout(reset, 60);
+    setTimeout(reset, 260);
+  };
+
   // Handle selection of a pickup suggestion
   const handleSelectPickupSuggestion = async (item: SearchSuggestion) => {
     setPickupInput(item.display_name);
     setPickupDropdownOpen(false);
+    pickupInputRef.current?.blur();
+    resetHorizontalScroll();
 
     if (item.lat !== undefined && item.lng !== undefined && !isNaN(item.lat) && !isNaN(item.lng)) {
       setPickup({ address: item.display_name, lat: item.lat, lng: item.lng });
@@ -193,6 +208,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({
         if (detail && detail.location?.lat && detail.location?.lng) {
           setPickup({ address: detail.formatted_address || item.display_name, lat: detail.location.lat, lng: detail.location.lng });
           if (detail.formatted_address) setPickupInput(detail.formatted_address);
+          resetHorizontalScroll();
           return;
         }
       } catch (err) {
@@ -207,6 +223,8 @@ export const BookingForm: React.FC<BookingFormProps> = ({
   const handleSelectDestSuggestion = async (item: SearchSuggestion) => {
     setDestInput(item.display_name);
     setDestDropdownOpen(false);
+    destInputRef.current?.blur();
+    resetHorizontalScroll();
 
     if (item.lat !== undefined && item.lng !== undefined && !isNaN(item.lat) && !isNaN(item.lng)) {
       setDestination({ address: item.display_name, lat: item.lat, lng: item.lng });
@@ -217,6 +235,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({
         if (detail && detail.location?.lat && detail.location?.lng) {
           setDestination({ address: detail.formatted_address || item.display_name, lat: detail.location.lat, lng: detail.location.lng });
           if (detail.formatted_address) setDestInput(detail.formatted_address);
+          resetHorizontalScroll();
           return;
         }
       } catch (err) {
@@ -229,8 +248,10 @@ export const BookingForm: React.FC<BookingFormProps> = ({
 
   // Handle manual typing blur for Pickup (geocode typed address if no dropdown item clicked)
   const handlePickupBlur = () => {
+    resetHorizontalScroll();
     setTimeout(async () => {
       setPickupDropdownOpen(false);
+      resetHorizontalScroll();
       if (!pickupInput || pickupInput.trim().length < 3) return;
       if (pickup?.address === pickupInput) return;
 
@@ -250,8 +271,10 @@ export const BookingForm: React.FC<BookingFormProps> = ({
 
   // Handle manual typing blur for Destination
   const handleDestBlur = () => {
+    resetHorizontalScroll();
     setTimeout(async () => {
       setDestDropdownOpen(false);
+      resetHorizontalScroll();
       if (!destInput || destInput.trim().length < 3) return;
       if (destination?.address === destInput) return;
 
@@ -383,10 +406,10 @@ export const BookingForm: React.FC<BookingFormProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-lg shadow-slate-200/50 space-y-6">
+    <div className="w-full max-w-full min-w-0 bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-6 shadow-lg shadow-slate-200/50 space-y-6">
       
       {/* Section 1: Customer Info */}
-      <div className="space-y-4">
+      <div className="space-y-4 min-w-0">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-2">
           <h3 className="text-sm font-bold text-amber-700 uppercase tracking-wider flex items-center gap-2">
             <User className="w-4 h-4" />
@@ -394,38 +417,40 @@ export const BookingForm: React.FC<BookingFormProps> = ({
           </h3>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
           
           {/* Customer Name */}
-          <div>
+          <div className="min-w-0">
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
               {t.form.nameLabel} <span className="text-rose-500">*</span>
             </label>
-            <div className="relative">
+            <div className="relative min-w-0">
               <User className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
               <input
                 type="text"
                 placeholder={t.form.namePlaceholder}
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-300 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 rounded-xl py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition-all"
+                onBlur={resetHorizontalScroll}
+                className="w-full min-w-0 max-w-full bg-slate-50 border border-slate-300 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 rounded-xl py-2.5 pl-9 pr-3 text-base sm:text-sm text-slate-900 placeholder-slate-400 outline-none transition-all"
               />
             </div>
           </div>
 
           {/* Customer Phone */}
-          <div>
+          <div className="min-w-0">
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
               {t.form.phoneLabel} <span className="text-rose-500">*</span>
             </label>
-            <div className="relative">
+            <div className="relative min-w-0">
               <Phone className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
               <input
                 type="tel"
                 placeholder={t.form.phonePlaceholder}
                 value={customerPhone}
                 onChange={(e) => setCustomerPhone(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-300 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 rounded-xl py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition-all"
+                onBlur={resetHorizontalScroll}
+                className="w-full min-w-0 max-w-full bg-slate-50 border border-slate-300 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 rounded-xl py-2.5 pl-9 pr-3 text-base sm:text-sm text-slate-900 placeholder-slate-400 outline-none transition-all"
               />
             </div>
           </div>
@@ -467,18 +492,18 @@ export const BookingForm: React.FC<BookingFormProps> = ({
         </div>
 
         {/* Pickup Address Field */}
-        <div className="relative">
+        <div className="relative w-full max-w-full min-w-0">
           <label className="block text-xs font-semibold text-slate-700 mb-1.5">
             {t.form.pickupLabel} <span className="text-rose-500">*</span>
           </label>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 w-full max-w-full min-w-0">
             {/* GPS Location Button (Left of input, icon only) */}
             <button
               type="button"
               onClick={handleGetCurrentLocation}
               disabled={isLoadingGps}
-              className="h-[42px] w-[42px] flex items-center justify-center rounded-xl text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 transition-all cursor-pointer shadow-xs active:scale-95 shrink-0 disabled:opacity-70"
+              className="h-[44px] w-[44px] flex items-center justify-center rounded-xl text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 transition-all cursor-pointer shadow-xs active:scale-95 shrink-0 disabled:opacity-70"
               title={isLoadingGps ? t.form.gettingGps : t.form.getGpsBtn}
               aria-label={t.form.getGpsBtn}
             >
@@ -486,12 +511,12 @@ export const BookingForm: React.FC<BookingFormProps> = ({
             </button>
 
             {/* Pickup Input */}
-            <div className="relative flex-1">
-              <span className="w-3 h-3 rounded-full bg-emerald-500 absolute left-3.5 top-3.5 border-2 border-white shadow-sm"></span>
+            <div className="relative flex-1 min-w-0">
+              <span className="w-3 h-3 rounded-full bg-emerald-500 absolute left-3.5 top-1/2 -translate-y-1/2 border-2 border-white shadow-sm pointer-events-none"></span>
               <input
                 ref={pickupInputRef}
                 type="text"
-                placeholder={isLoadingGps ? 'Đang định vị vị trí GPS và tìm địa chỉ...' : isGpsDenied ? 'Gõ tên đường, địa điểm (Sân bay, Khách sạn...)' : t.form.pickupPlaceholder}
+                placeholder={isLoadingGps ? 'Đang định vị GPS...' : isGpsDenied ? 'Gõ tên đường, địa điểm...' : t.form.pickupPlaceholder}
                 value={pickupInput}
                 onChange={(e) => {
                   setPickupInput(e.target.value);
@@ -500,46 +525,13 @@ export const BookingForm: React.FC<BookingFormProps> = ({
                 onFocus={() => setPickupDropdownOpen(true)}
                 onBlur={handlePickupBlur}
                 disabled={isLoadingGps}
-                className={`w-full bg-slate-50 border rounded-xl py-2.5 pl-9 pr-10 text-sm text-slate-900 placeholder-slate-400 outline-none transition-all disabled:opacity-80 ${
+                className={`w-full min-w-0 max-w-full bg-slate-50 border rounded-xl py-2.5 pl-9 pr-10 text-base sm:text-sm text-slate-900 placeholder-slate-400 outline-none transition-all disabled:opacity-80 ${
                   isGpsDenied ? 'border-amber-400 ring-2 ring-amber-400/30' : 'border-slate-300 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500'
                 }`}
               />
               {(isSearchingPickup || isLoadingGps) && (
-                <div className="absolute right-3 top-3 flex items-center gap-1.5">
+                <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 pointer-events-none">
                   <div className="w-4 h-4 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
-                </div>
-              )}
-
-              {/* Autocomplete Dropdown for Pickup */}
-              {pickupDropdownOpen && (pickupSuggestions.length > 0 || isSearchingPickup) && (
-                <div className="absolute z-50 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl overflow-hidden max-h-64 overflow-y-auto">
-                  <div className="bg-slate-50 px-3 py-1.5 border-b border-slate-200 flex items-center justify-between text-[11px] text-slate-600 font-semibold">
-                    <span className="flex items-center gap-1 text-emerald-700">
-                      <Sparkles className="w-3 h-3" />
-                      <span>Google Places Autocomplete</span>
-                    </span>
-                    <span>Gợi ý địa chỉ tự động</span>
-                  </div>
-                  {isSearchingPickup && pickupSuggestions.length === 0 && (
-                    <div className="p-4 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
-                      <div className="w-3.5 h-3.5 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
-                      <span>Đang tìm kiếm gợi ý địa chỉ...</span>
-                    </div>
-                  )}
-                  {pickupSuggestions.map((item) => (
-                    <button
-                      key={item.place_id}
-                      type="button"
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        handleSelectPickupSuggestion(item);
-                      }}
-                      className="w-full text-left px-3.5 py-2.5 hover:bg-amber-50 text-xs text-slate-800 border-b border-slate-100 flex items-start gap-2.5 transition-colors cursor-pointer"
-                    >
-                      <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                      <span className="line-clamp-2 leading-relaxed">{item.display_name}</span>
-                    </button>
-                  ))}
                 </div>
               )}
             </div>
@@ -548,7 +540,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({
             <button
               type="button"
               onClick={() => handleToggleFavorite(pickup || (pickupInput.trim() ? { address: pickupInput, lat: 21.0285, lng: 105.8542 } : null), 'pickup')}
-              className={`h-[42px] w-[42px] flex items-center justify-center rounded-xl border transition-all cursor-pointer shadow-xs active:scale-95 shrink-0 ${
+              className={`h-[44px] w-[44px] flex items-center justify-center rounded-xl border transition-all cursor-pointer shadow-xs active:scale-95 shrink-0 ${
                 isAddressFavorite(pickupInput)
                   ? 'bg-rose-500 border-rose-500 text-white'
                   : 'bg-rose-50 hover:bg-rose-100 border-rose-200 text-rose-500'
@@ -560,11 +552,44 @@ export const BookingForm: React.FC<BookingFormProps> = ({
             </button>
           </div>
 
+          {/* Autocomplete Dropdown for Pickup (bounded within field width, max 100%) */}
+          {pickupDropdownOpen && (pickupSuggestions.length > 0 || isSearchingPickup) && (
+            <div className="absolute z-50 left-0 right-0 w-full max-w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl overflow-hidden overflow-x-hidden max-h-64 overflow-y-auto">
+              <div className="bg-slate-50 px-3 py-1.5 border-b border-slate-200 flex items-center justify-between gap-2 text-[11px] text-slate-600 font-semibold min-w-0">
+                <span className="flex items-center gap-1 text-emerald-700 truncate">
+                  <Sparkles className="w-3 h-3 shrink-0" />
+                  <span className="truncate">Google Places Autocomplete</span>
+                </span>
+                <span className="shrink-0">Gợi ý địa chỉ</span>
+              </div>
+              {isSearchingPickup && pickupSuggestions.length === 0 && (
+                <div className="p-4 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
+                  <div className="w-3.5 h-3.5 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
+                  <span>Đang tìm kiếm gợi ý địa chỉ...</span>
+                </div>
+              )}
+              {pickupSuggestions.map((item) => (
+                <button
+                  key={item.place_id}
+                  type="button"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    handleSelectPickupSuggestion(item);
+                  }}
+                  className="w-full min-w-0 text-left px-3.5 py-2.5 hover:bg-amber-50 text-xs text-slate-800 border-b border-slate-100 flex items-start gap-2.5 transition-colors cursor-pointer"
+                >
+                  <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                  <span className="flex-1 min-w-0 break-words line-clamp-2 leading-relaxed">{item.display_name}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* GPS Denied Fallback Notice */}
           {isGpsDenied && (
             <div className="mt-2 p-3 bg-amber-50 border border-amber-300/80 rounded-xl flex items-start gap-2.5 text-xs text-amber-950 shadow-sm animate-fadeIn">
               <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-              <div className="space-y-1 flex-1">
+              <div className="space-y-1 flex-1 min-w-0">
                 <div className="flex items-center justify-between flex-wrap gap-1">
                   <p className="font-bold text-amber-900">
                     Chế độ tự nhập địa chỉ thủ công
@@ -582,13 +607,13 @@ export const BookingForm: React.FC<BookingFormProps> = ({
         </div>
 
         {/* Destination Address Field */}
-        <div className="relative">
+        <div className="relative w-full max-w-full min-w-0">
           <label className="block text-xs font-semibold text-slate-700 mb-1.5">
             {t.form.destLabel}
           </label>
 
           {/* Top Row above Destination Input: "Đi theo bảng giá" on left, "Xem bảng giá" on right */}
-          <div className="flex items-center gap-2 flex-wrap mb-2">
+          <div className="flex items-center gap-2 flex-wrap mb-2 min-w-0">
             <button
               type="button"
               onClick={() => {
@@ -634,13 +659,13 @@ export const BookingForm: React.FC<BookingFormProps> = ({
           </div>
 
           {/* Destination Input + Right Favorite Heart Button */}
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1">
-              <span className="w-3 h-3 rounded-full bg-rose-500 absolute left-3.5 top-3.5 border-2 border-white shadow-sm"></span>
+          <div className="flex items-center gap-2 w-full max-w-full min-w-0">
+            <div className="relative flex-1 min-w-0">
+              <span className="w-3 h-3 rounded-full bg-rose-500 absolute left-3.5 top-1/2 -translate-y-1/2 border-2 border-white shadow-sm pointer-events-none"></span>
               <input
                 ref={destInputRef}
                 type="text"
-                placeholder={isAsPerPriceTable || !destInput ? "Đi nhiều điểm / Chưa có điểm đến cụ thể (ĐI THEO BẢNG GIÁ)" : t.form.destPlaceholder}
+                placeholder={isAsPerPriceTable || !destInput ? "Đi nhiều điểm / Chưa có điểm đến (ĐI THEO BẢNG GIÁ)" : t.form.destPlaceholder}
                 value={destInput}
                 onChange={(e) => {
                   const val = e.target.value;
@@ -652,18 +677,18 @@ export const BookingForm: React.FC<BookingFormProps> = ({
                 }}
                 onFocus={() => setDestDropdownOpen(true)}
                 onBlur={handleDestBlur}
-                className={`w-full bg-slate-50 border rounded-xl py-2.5 pl-9 pr-10 text-sm text-slate-900 placeholder-slate-400 outline-none transition-all ${
+                className={`w-full min-w-0 max-w-full bg-slate-50 border rounded-xl py-2.5 pl-9 pr-10 text-base sm:text-sm text-slate-900 placeholder-slate-400 outline-none transition-all ${
                   isAsPerPriceTable || !destInput.trim() 
                     ? 'border-amber-400 bg-amber-50/40 focus:border-amber-500 focus:ring-1 focus:ring-amber-500'
                     : 'border-slate-300 focus:border-rose-500 focus:ring-1 focus:ring-rose-500'
                 }`}
               />
               {isSearchingDest && (
-                <div className="absolute right-3 top-3">
+                <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
                   <div className="w-4 h-4 border-2 border-rose-500 border-t-transparent rounded-full animate-spin" />
                 </div>
               )}
-              {destInput && (
+              {destInput && !isSearchingDest && (
                 <button
                   type="button"
                   onClick={() => {
@@ -671,44 +696,11 @@ export const BookingForm: React.FC<BookingFormProps> = ({
                     setDestination(null);
                     if (setIsAsPerPriceTable) setIsAsPerPriceTable(true);
                   }}
-                  className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
                   title="Xóa điểm đến để chọn ĐI THEO BẢNG GIÁ"
                 >
                   <X className="w-4 h-4" />
                 </button>
-              )}
-
-              {/* Autocomplete Dropdown for Destination */}
-              {destDropdownOpen && (destSuggestions.length > 0 || isSearchingDest) && (
-                <div className="absolute z-50 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl overflow-hidden max-h-64 overflow-y-auto">
-                  <div className="bg-slate-50 px-3 py-1.5 border-b border-slate-200 flex items-center justify-between text-[11px] text-slate-600 font-semibold">
-                    <span className="flex items-center gap-1 text-rose-700">
-                      <Sparkles className="w-3 h-3" />
-                      <span>Google Places Autocomplete</span>
-                    </span>
-                    <span>Gợi ý địa chỉ tự động</span>
-                  </div>
-                  {isSearchingDest && destSuggestions.length === 0 && (
-                    <div className="p-4 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
-                      <div className="w-3.5 h-3.5 border-2 border-rose-500 border-t-transparent rounded-full animate-spin" />
-                      <span>Đang tìm kiếm gợi ý địa chỉ...</span>
-                    </div>
-                  )}
-                  {destSuggestions.map((item) => (
-                    <button
-                      key={item.place_id}
-                      type="button"
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        handleSelectDestSuggestion(item);
-                      }}
-                      className="w-full text-left px-3.5 py-2.5 hover:bg-rose-50 text-xs text-slate-800 border-b border-slate-100 flex items-start gap-2.5 transition-colors cursor-pointer"
-                    >
-                      <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0 mt-0.5" />
-                      <span className="line-clamp-2 leading-relaxed">{item.display_name}</span>
-                    </button>
-                  ))}
-                </div>
               )}
             </div>
 
@@ -716,7 +708,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({
             <button
               type="button"
               onClick={() => handleToggleFavorite(destination || (destInput.trim() ? { address: destInput, lat: 21.0285, lng: 105.8542 } : null), 'dest')}
-              className={`h-[42px] w-[42px] flex items-center justify-center rounded-xl border transition-all cursor-pointer shadow-xs active:scale-95 shrink-0 ${
+              className={`h-[44px] w-[44px] flex items-center justify-center rounded-xl border transition-all cursor-pointer shadow-xs active:scale-95 shrink-0 ${
                 isAddressFavorite(destInput)
                   ? 'bg-rose-500 border-rose-500 text-white'
                   : 'bg-rose-50 hover:bg-rose-100 border-rose-200 text-rose-500'
@@ -727,6 +719,39 @@ export const BookingForm: React.FC<BookingFormProps> = ({
               <Heart className={`w-4 h-4 ${isAddressFavorite(destInput) ? 'fill-white text-white' : 'text-rose-500'}`} />
             </button>
           </div>
+
+          {/* Autocomplete Dropdown for Destination (bounded within field width, max 100%) */}
+          {destDropdownOpen && (destSuggestions.length > 0 || isSearchingDest) && (
+            <div className="absolute z-50 left-0 right-0 w-full max-w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl overflow-hidden overflow-x-hidden max-h-64 overflow-y-auto">
+              <div className="bg-slate-50 px-3 py-1.5 border-b border-slate-200 flex items-center justify-between gap-2 text-[11px] text-slate-600 font-semibold min-w-0">
+                <span className="flex items-center gap-1 text-rose-700 truncate">
+                  <Sparkles className="w-3 h-3 shrink-0" />
+                  <span className="truncate">Google Places Autocomplete</span>
+                </span>
+                <span className="shrink-0">Gợi ý địa chỉ</span>
+              </div>
+              {isSearchingDest && destSuggestions.length === 0 && (
+                <div className="p-4 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
+                  <div className="w-3.5 h-3.5 border-2 border-rose-500 border-t-transparent rounded-full animate-spin" />
+                  <span>Đang tìm kiếm gợi ý địa chỉ...</span>
+                </div>
+              )}
+              {destSuggestions.map((item) => (
+                <button
+                  key={item.place_id}
+                  type="button"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    handleSelectDestSuggestion(item);
+                  }}
+                  className="w-full min-w-0 text-left px-3.5 py-2.5 hover:bg-rose-50 text-xs text-slate-800 border-b border-slate-100 flex items-start gap-2.5 transition-colors cursor-pointer"
+                >
+                  <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0 mt-0.5" />
+                  <span className="flex-1 min-w-0 break-words line-clamp-2 leading-relaxed">{item.display_name}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Favorite save feedback notification */}
@@ -833,8 +858,9 @@ export const BookingForm: React.FC<BookingFormProps> = ({
                   const val = parseInt(e.target.value, 10);
                   setHourlyHours(isNaN(val) ? 3 : Math.max(3, val));
                 }}
+                onBlur={resetHorizontalScroll}
                 placeholder="Nhập số giờ (tối thiểu 3h)"
-                className="w-full sm:w-56 px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-inner"
+                className="w-full sm:w-56 px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-base sm:text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-inner"
               />
               <span className="text-xs font-bold text-slate-700 shrink-0">giờ</span>
             </div>
@@ -867,8 +893,9 @@ export const BookingForm: React.FC<BookingFormProps> = ({
                     setDailyDays(isNaN(val) ? 1 : Math.max(1, val));
                   }
                 }}
+                onBlur={resetHorizontalScroll}
                 placeholder="Nhập số ngày (ví dụ: 1)"
-                className="w-full sm:w-56 px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-inner"
+                className="w-full sm:w-56 px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-base sm:text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-inner"
               />
               <span className="text-xs font-bold text-slate-700 shrink-0">ngày</span>
             </div>
@@ -1048,7 +1075,8 @@ export const BookingForm: React.FC<BookingFormProps> = ({
                   setScheduledTime(new Date(e.target.value));
                 }
               }}
-              className="bg-slate-50 border border-slate-300 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none"
+              onBlur={resetHorizontalScroll}
+              className="w-full sm:w-auto max-w-full bg-slate-50 border border-slate-300 focus:border-amber-500 rounded-xl px-3 py-2 text-base sm:text-xs text-slate-900 outline-none"
             />
           </div>
         )}
@@ -1066,7 +1094,8 @@ export const BookingForm: React.FC<BookingFormProps> = ({
           placeholder={t.form.notePlaceholder}
           value={noteForDriver}
           onChange={(e) => setNoteForDriver(e.target.value)}
-          className="w-full bg-slate-50 border border-slate-300 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 rounded-xl p-3 text-xs text-slate-900 placeholder-slate-400 outline-none transition-all"
+          onBlur={resetHorizontalScroll}
+          className="w-full min-w-0 max-w-full bg-slate-50 border border-slate-300 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 rounded-xl p-3 text-base sm:text-xs text-slate-900 placeholder-slate-400 outline-none transition-all"
         />
 
         {/* Quick note option chips */}
@@ -1117,7 +1146,8 @@ export const BookingForm: React.FC<BookingFormProps> = ({
                   placeholder="Ví dụ: Nhà riêng, Công ty, Căn hộ A..."
                   value={favoriteLabelInput}
                   onChange={(e) => setFavoriteLabelInput(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 rounded-xl px-3 py-2 text-sm text-slate-900 outline-none"
+                  onBlur={resetHorizontalScroll}
+                  className="w-full min-w-0 max-w-full bg-slate-50 border border-slate-300 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 rounded-xl px-3 py-2 text-base sm:text-sm text-slate-900 outline-none"
                 />
                 <div className="flex flex-wrap gap-1.5 mt-2">
                   {['🏠 Nhà riêng', '🏢 Cơ quan / Công ty', '❤️ Nhà bạn', '☕ Quán quen', '✈️ Sân bay'].map((tag) => (

@@ -523,7 +523,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-900 flex flex-col font-sans selection:bg-amber-400 selection:text-slate-950 relative overflow-x-hidden">
+    <div className="min-h-screen w-full max-w-full bg-slate-100 text-slate-900 flex flex-col font-sans selection:bg-amber-400 selection:text-slate-950 relative overflow-x-hidden overflow-x-clip">
       
       {/* Ambient App Background Image Overlay */}
       <div className="fixed inset-0 pointer-events-none z-0 opacity-[0.12]">
@@ -548,7 +548,7 @@ export default function App() {
       />
 
       {/* Main Form & Interactive Stage */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <main className="flex-1 max-w-7xl w-full min-w-0 mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 overflow-x-clip">
         
         {/* Live Active Booking Status Tracker (if user has active booking) */}
         {submittedBooking && (
@@ -563,7 +563,7 @@ export default function App() {
         )}
 
         {/* Hero Banner Showcase (Logo & Service Introduction placed at top) */}
-        <div className="rounded-2xl overflow-hidden border border-amber-200/60 shadow-sm">
+        <div className="rounded-2xl overflow-hidden border border-amber-200/60 shadow-sm w-full max-w-full min-w-0">
           <HeroBanner onOpenPriceTable={() => setIsPriceTableOpen(true)} />
         </div>
 
@@ -584,10 +584,10 @@ export default function App() {
         )}
 
         {/* 2-Column Responsive Layout: Form Left, Map & Summary Right */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start w-full min-w-0">
           
           {/* Left Column: Booking Input Form (7 Cols) */}
-          <div className="lg:col-span-7 space-y-6">
+          <div className="lg:col-span-7 space-y-6 w-full min-w-0">
             <BookingForm
               customerName={customerName}
               setCustomerName={setCustomerName}
@@ -623,7 +623,7 @@ export default function App() {
           </div>
 
           {/* Right Column: Interactive Map & Cost Summary (5 Cols) */}
-          <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
+          <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-24 w-full min-w-0">
             
             {/* Real-time Cost Breakdown & Action Card (Xác nhận & Gửi đơn đặt tài xế + 2 nút Hotline & Zalo) */}
             <CostSummaryCard
@@ -639,7 +639,7 @@ export default function App() {
             />
 
             {/* Interactive Map & Route Vector Display (Bản đồ lộ trình di chuyển bên dưới phần xác nhận & gửi đơn) */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 w-full max-w-full min-w-0 overflow-hidden">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="p-1.5 bg-amber-500/10 rounded-lg text-amber-600">
